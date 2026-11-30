@@ -97,7 +97,7 @@ TEST_CASE("Type Immunities", "[Simulation][AnalyzeEffect][SingleBattle][Immuniti
     });
 }
 
-TEST_CASE("Analyze Effect: Vertical Slice 1", "[Simulation][AnalyzeEffect][SingleBattle][VerticalSlice1]") {
+TEST_CASE("Analyze Effect: Vertical Slice", "[Simulation][AnalyzeEffect][VerticalSlice1]") {
   const IdealDamageResults p1FuryAttack{
     {14U, 13U, 13U, 13U, 13U, 13U, 13U, 13U, 12U, 12U, 12U, 12U, 12U, 12U, 12U, 11U},
     {{{21U, 1U}, {23U, 7U}, {25U, 7U}, {27U, 1U}}},
@@ -163,7 +163,8 @@ TEST_CASE("Analyze Effect: Vertical Slice 1", "[Simulation][AnalyzeEffect][Singl
     {{{1U, 16U}}},
   };
 
-  TestSimulation test{GameMechanics::SCARLET_VIOLET, BattleFormat::SINGLES};
+  BattleFormat battleFormat = GENERATE(BattleFormat::SINGLES, BattleFormat::DOUBLES);
+  TestSimulation test{GameMechanics::SCARLET_VIOLET, battleFormat};
   test.setupBattle(
     test.side(test.pokemon(
       dex::Species::EMPOLEON,
