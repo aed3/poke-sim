@@ -1329,14 +1329,14 @@ TEST_CASE(
         types::damage averageCritDamage;
 
         VerticalSliceDamageValueInfo toDamageValueInfo(
-          DamageRollKind damageRollKind, const simulate_turn::Options& options) const {
+          DamageRollKind _damageRollKind, const simulate_turn::Options& options) const {
           return {
             baseDamage,
             averageRegularDamage,
             critDamage,
             averageCritDamage,
             GRIMMSNARL_MAX_HP,
-            damageRollKind,
+            _damageRollKind,
             options};
         }
       };
@@ -1426,8 +1426,7 @@ TEST_CASE(
       }
     };
 
-    static std::size_t possibilities(
-      const DamageValueInfo& braviary, const DamageValueInfo& aegislash, const ReversalDamages& grimmsnarl) {
+    static std::size_t possibilities(const DamageValueInfo& braviary, const ReversalDamages& grimmsnarl) {
       std::size_t quickClawActivatesCount = 0U;
       std::size_t quickClawDoesNotActivateCount = 0U;
 
@@ -1567,8 +1566,7 @@ TEST_CASE(
   };
 
   std::size_t idealTurnOutcomeCount = 0U;
-  std::size_t totalPossibilities =
-    DamageValueInfo::possibilities(braviaryDamageInfo, aegislashDamageInfo, grimmsnarlDamageInfo);
+  std::size_t totalPossibilities = DamageValueInfo::possibilities(braviaryDamageInfo, grimmsnarlDamageInfo);
 
   if (options.getMakeBranchesOnRandomEvents()) {
     idealTurnOutcomeCount = totalPossibilities;

@@ -76,7 +76,7 @@ struct VariableOptions {
   }
 };
 
-auto setOptions(TestSimulation& test) {
+auto setOptions() {
   VariableOptions variableOptions;
   variableOptions.getKoUses = GENERATE(false, true);
   variableOptions.calculateUpToFoeHp = GENERATE(false, true);
@@ -289,7 +289,7 @@ TEST_CASE("Calculate Damage: Vertical Slice 1", "[Simulation][CalculateDamage][S
       CalcDamageInputInfo{Slot::P2A, Slot::P1A, {dex::Move::THUNDERBOLT}});
   }
 
-  auto variableOptions = setOptions(test);
+  auto variableOptions = setOptions();
   INFO(variableOptions.values());
 
   auto& options = test.calcDamageOptions();
@@ -622,7 +622,7 @@ TEST_CASE("Calculate Damage: Vertical Slice 2", "[Simulation][CalculateDamage][D
       CalcDamageInputInfo{Slot::P2A, Slot::P1A, {dex::Move::FLASH_CANNON}});
   }
 
-  auto variableOptions = setOptions(test);
+  auto variableOptions = setOptions();
   INFO(variableOptions.values());
 
   auto& options = test.calcDamageOptions();
