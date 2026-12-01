@@ -3385,8 +3385,9 @@ void requestMidTurnDecision(types::registry& registry, Battle battle, Side side)
 
 void requestMidTurnSwitch(Simulation& simulation) {
   internal::EntityFilter<pokesim::tags::Switching, pokesim::tags::SimulateTurn> switchingFilter{simulation};
-  switchingFilter.addToSelected<pokesim::tags::RequestingMidTurnDecision>();
-  switchingFilter.view<requestMidTurnDecision>();
+  switchingFilter.addToSelectedWithExclude<pokesim::tags::RequestingMidTurnDecision>(
+    entt::exclude<pokesim::tags::RequestingMidTurnDecision>);
+  switchingFilter.view<requestMidTurnDecision, Tags<>, entt::exclude_t<pokesim::tags::RequestingMidTurnDecision>>();
 }
 
 void runCurrentAction(Simulation& simulation) {
