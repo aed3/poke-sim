@@ -66,7 +66,7 @@ void tryTrap(Simulation& simulation);
 void trap(types::handle handle, SpeciesTypes types, const Pokedex& pokedex);
 
 void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species newSpecies, const Pokedex& pokedex);
-void transformInto(types::handle sourceHandle, types::entity target, const Pokedex& pokedex);
+void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex);
 
 void updateAllStats(Simulation& simulation);
 void updateAtk(Simulation& simulation, bool ignoreBoosts);

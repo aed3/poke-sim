@@ -129,6 +129,44 @@ TEST_CASE(
 }
 
 TEST_CASE(
+  "Defiant: Boost if stat lowered by a non-move", "[Simulation][SimulateTurn][SingleBattle][Ability][Defiant]") {
+  TestSimulation test{TestMechanic, BattleFormat::SINGLES};
+
+  test.setupBattle(
+    Turn{1U},
+    test.side(test.pokemon(dex::Species::EMPOLEON, dex::Ability::DEFIANT, dex::Move::TACKLE)),
+    test.side(test.pokemon(dex::Species::AEGISLASH, dex::Move::KINGS_SHIELD)),
+    test.turnDecision(dex::Move::TACKLE, dex::Move::KINGS_SHIELD));
+
+  auto entities = test.simulateOneNonBranchingBattle();
+  test.checks.checkUsedMovePokemon<stat::EffectiveAtk, AtkBoost>(entities.p1A);
+  test.checks.checkUsedMovePokemon<dex::Stall>(entities.p2A);
+
+  types::boost kingsShieldAtkBoost = test.pokedex.getStaticValue<dex::KingsShield::Effect::onTryMoveContactAtkBoost>();
+  REQUIRE(test.registry().get<AtkBoost>(entities.p1A).val == DEFIANT_BOOST + kingsShieldAtkBoost);
+}
+
+TEST_CASE(
+  "Competitive: Boost if stat lowered by a non-move",
+  "[Simulation][SimulateTurn][SingleBattle][Ability][Competitive]") {
+  TestSimulation test{TestMechanic, BattleFormat::SINGLES};
+
+  test.setupBattle(
+    Turn{1U},
+    test.side(test.pokemon(dex::Species::EMPOLEON, dex::Ability::COMPETITIVE, dex::Move::TACKLE)),
+    test.side(test.pokemon(dex::Species::AEGISLASH, dex::Move::KINGS_SHIELD)),
+    test.turnDecision(dex::Move::TACKLE, dex::Move::KINGS_SHIELD));
+
+  auto entities = test.simulateOneNonBranchingBattle();
+  test.checks.checkUsedMovePokemon<stat::EffectiveAtk, AtkBoost, stat::EffectiveSpa, SpaBoost>(entities.p1A);
+  test.checks.checkUsedMovePokemon<dex::Stall>(entities.p2A);
+
+  types::boost kingsShieldAtkBoost = test.pokedex.getStaticValue<dex::KingsShield::Effect::onTryMoveContactAtkBoost>();
+  REQUIRE(test.registry().get<AtkBoost>(entities.p1A).val == kingsShieldAtkBoost);
+  REQUIRE(test.registry().get<SpaBoost>(entities.p1A).val == COMPETITIVE_BOOST);
+}
+
+TEST_CASE(
   "Defiant: Boost when stat that's not ATK is lowered", "[Simulation][SimulateTurn][SingleBattle][Ability][Defiant]") {
   TestSimulation test{TestMechanic, BattleFormat::SINGLES};
   dex::Move p2Move = GENERATE(

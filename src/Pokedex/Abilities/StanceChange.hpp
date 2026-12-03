@@ -21,7 +21,7 @@ struct StanceChange {
            AbilityProperty::NO_TRACE;
   }
 
-  struct associatedForms {
+  struct requiredForms {
     static constexpr Species base(GameMechanics) { return Species::SHIELD_AEGISLASH; }
     static constexpr std::array<Species, 2U> all(GameMechanics) {
       return {Species::SHIELD_AEGISLASH, Species::BLADE_AEGISLASH};

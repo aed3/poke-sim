@@ -17,15 +17,15 @@
 namespace pokesim {
 namespace {
 template <typename Ability>
-struct AddAssociatedFormsToSet {
+struct AddRequiredFormsToSet {
   template <typename, typename = void>
-  struct hasAssociatedForms : std::false_type {};
+  struct hasRequiredForms : std::false_type {};
   template <typename T>
-  struct hasAssociatedForms<T, std::void_t<typename T::associatedForms>> : std::true_type {};
+  struct hasRequiredForms<T, std::void_t<typename T::requiredForms>> : std::true_type {};
 
   static void run(entt::dense_set<dex::Species>& speciesSet, const Pokedex* pokedex) {
-    if constexpr (hasAssociatedForms<Ability>::value) {
-      for (dex::Species species : pokedex->getStaticValue<Ability::associatedForms::all>()) {
+    if constexpr (hasRequiredForms<Ability>::value) {
+      for (dex::Species species : pokedex->getStaticValue<Ability::requiredForms::all>()) {
         speciesSet.insert(species);
       }
     }
@@ -77,7 +77,7 @@ void Pokedex::loadForBattleInfo(const std::vector<BattleCreationInfo>& battleInf
   entt::dense_set<dex::Move> moveSet{};
   entt::dense_set<dex::Ability> abilitySet{};
   entt::dense_set<dex::Species> speciesMissingAbility{};
-  entt::dense_set<dex::Species> associatedFormsForAbilities{};
+  entt::dense_set<dex::Species> requiredFormsForAbilities{};
 
   for (const BattleCreationInfo& battleCreationInfo : battleInfoList) {
     for (const auto& side : battleCreationInfo.sides) {
@@ -118,8 +118,8 @@ void Pokedex::loadForBattleInfo(const std::vector<BattleCreationInfo>& battleInf
   loadAbilities(abilitySet);
 
   for (dex::Ability ability : abilitySet) {
-    dex::enumToTag<AddAssociatedFormsToSet>(ability, associatedFormsForAbilities, this);
+    dex::enumToTag<AddRequiredFormsToSet>(ability, requiredFormsForAbilities, this);
   }
-  loadSpecies(associatedFormsForAbilities);
+  loadSpecies(requiredFormsForAbilities);
 }
 }  // namespace pokesim

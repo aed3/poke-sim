@@ -495,32 +495,35 @@ void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species
   changeForFormChange(handle, newSpecies, pokedex);
 }
 
-void transformInto(types::handle sourceHandle, types::entity target, const Pokedex& pokedex) {
-  types::handle targetHandle{*sourceHandle.registry(), target};
-  if (targetHandle.all_of<TransformedFrom>()) {
+void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex) {
+  types::handle transformingIntoHandle{*transformerHandle.registry(), transformingInto};
+  if (transformingIntoHandle.all_of<TransformedFrom>() || transformerHandle.all_of<TransformedFrom>()) {
     return;
   }
 
   auto [sourceSpecies, sourceTypes, sourceMoves, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
-    sourceHandle.get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+    transformerHandle
+      .get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
   auto [targetSpecies, targetTypes, targetMoves, targetAtk, targetDef, targetSpa, targetSpd, targetSpe] =
-    targetHandle.get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+    transformingIntoHandle
+      .get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
 
   dex::Ability sourceAbility = dex::Ability::NO_ABILITY;
   dex::Ability targetAbility = dex::Ability::NO_ABILITY;
-  pokedex.forEachLoadedAbility([&sourceHandle, &targetHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
-    if (dex::enumToTag<RemoveIfHas>(ability, sourceHandle)) {
-      sourceAbility = ability;
-    }
-    if (dex::hasTag(ability, targetHandle)) {
-      targetAbility = ability;
-    }
-  });
+  pokedex.forEachLoadedAbility(
+    [&transformerHandle, &transformingIntoHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
+      if (dex::enumToTag<RemoveIfHas>(ability, transformerHandle)) {
+        sourceAbility = ability;
+      }
+      if (dex::hasTag(ability, transformingIntoHandle)) {
+        targetAbility = ability;
+      }
+    });
 
   POKESIM_REQUIRE(sourceAbility != dex::Ability::NO_ABILITY, "Every Pokemon should have an ability (for now).");
   POKESIM_REQUIRE(targetAbility != dex::Ability::NO_ABILITY, "Every Pokemon should have an ability (for now).");
 
-  sourceHandle.emplace<TransformedFrom>(TransformedFrom{sourceSpecies.val, sourceAbility, sourceMoves.val});
+  transformerHandle.emplace<TransformedFrom>(TransformedFrom{sourceSpecies.val, sourceAbility, sourceMoves.val});
 
   sourceSpecies = targetSpecies;
   sourceTypes = targetTypes;
@@ -529,7 +532,7 @@ void transformInto(types::handle sourceHandle, types::entity target, const Poked
   sourceSpa = targetSpa;
   sourceSpd = targetSpd;
   sourceSpe = targetSpe;
-  dex::emplaceTagFromEnum(targetAbility, sourceHandle);
+  dex::emplaceTagFromEnum(targetAbility, transformerHandle);
 
   sourceMoves.val.pop_count(sourceMoves.val.size());
   for (MoveSlot targetMoveSlot : targetMoves.val) {
@@ -540,21 +543,28 @@ void transformInto(types::handle sourceHandle, types::entity target, const Poked
     });
   }
 
-  if (targetHandle.all_of<AtkBoost>()) sourceHandle.emplace_or_replace<AtkBoost>(targetHandle.get<AtkBoost>());
-  if (targetHandle.all_of<DefBoost>()) sourceHandle.emplace_or_replace<DefBoost>(targetHandle.get<DefBoost>());
-  if (targetHandle.all_of<SpaBoost>()) sourceHandle.emplace_or_replace<SpaBoost>(targetHandle.get<SpaBoost>());
-  if (targetHandle.all_of<SpdBoost>()) sourceHandle.emplace_or_replace<SpdBoost>(targetHandle.get<SpdBoost>());
-  if (targetHandle.all_of<SpeBoost>()) sourceHandle.emplace_or_replace<SpeBoost>(targetHandle.get<SpeBoost>());
-  if (targetHandle.all_of<AccBoost>()) sourceHandle.emplace_or_replace<AccBoost>(targetHandle.get<AccBoost>());
-  if (targetHandle.all_of<EvaBoost>()) sourceHandle.emplace_or_replace<EvaBoost>(targetHandle.get<EvaBoost>());
+  if (transformingIntoHandle.all_of<AtkBoost>())
+    transformerHandle.emplace_or_replace<AtkBoost>(transformingIntoHandle.get<AtkBoost>());
+  if (transformingIntoHandle.all_of<DefBoost>())
+    transformerHandle.emplace_or_replace<DefBoost>(transformingIntoHandle.get<DefBoost>());
+  if (transformingIntoHandle.all_of<SpaBoost>())
+    transformerHandle.emplace_or_replace<SpaBoost>(transformingIntoHandle.get<SpaBoost>());
+  if (transformingIntoHandle.all_of<SpdBoost>())
+    transformerHandle.emplace_or_replace<SpdBoost>(transformingIntoHandle.get<SpdBoost>());
+  if (transformingIntoHandle.all_of<SpeBoost>())
+    transformerHandle.emplace_or_replace<SpeBoost>(transformingIntoHandle.get<SpeBoost>());
+  if (transformingIntoHandle.all_of<AccBoost>())
+    transformerHandle.emplace_or_replace<AccBoost>(transformingIntoHandle.get<AccBoost>());
+  if (transformingIntoHandle.all_of<EvaBoost>())
+    transformerHandle.emplace_or_replace<EvaBoost>(transformingIntoHandle.get<EvaBoost>());
 
-  setAllUpdateStats(sourceHandle);
-  sourceHandle.remove<dex::ChoiceLock, DisabledMoveSlots, LastUsedMove>();
+  setAllUpdateStats(transformerHandle);
+  transformerHandle.remove<dex::ChoiceLock, DisabledMoveSlots, TemporaryFormChangedFrom, LastUsedMove>();
 
   // Technically, EndAbility should be called as well for the source's original ability, but since neither Ditto nor Mew
   // have abilities that need that, I'll let it go for now.
   if (sourceAbility != targetAbility) {
-    sourceHandle.emplace<pokesim::internal::tags::StartAbility>();
+    transformerHandle.emplace<pokesim::internal::tags::StartAbility>();
   }
 }
 

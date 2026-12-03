@@ -216,7 +216,7 @@ void stanceChanceOnModifyMove(
   types::handle handle, SpeciesName species, const CurrentActionMovesAsSource& moves, const Pokedex& pokedex) {
   POKESIM_REQUIRE(
     [&]() {
-      auto forms = pokedex.getStaticValue<StanceChange::associatedForms::all>();
+      auto forms = pokedex.getStaticValue<StanceChange::requiredForms::all>();
       return std::find(forms.begin(), forms.end(), species.val) != forms.end();
     }(),
     "This ability should not exist on Pokemon without those species.");

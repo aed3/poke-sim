@@ -4,63 +4,8 @@ namespace pokesim {
 namespace {
 struct Random {
  private:
-  static constexpr std::array<dex::Species, 6U> availableSpecies{
-    dex::Species::AMPHAROS,
-    dex::Species::GARDEVOIR,
-    dex::Species::EMPOLEON,
-    dex::Species::PANGORO,
-    dex::Species::RIBOMBEE,
-    dex::Species::DRAGAPULT,
-  };
-
-  static constexpr std::array<dex::Move, 29U> availableMoves{
-    dex::Move::ALLY_SWITCH,    dex::Move::AGILITY,        dex::Move::AMNESIA,       dex::Move::BULK_UP,
-    dex::Move::CHILLING_WATER, dex::Move::CONFIDE,        dex::Move::FURY_ATTACK,   dex::Move::GLARE,
-    dex::Move::GROWL,          dex::Move::IRON_DEFENSE,   dex::Move::KNOCK_OFF,     dex::Move::LEAFAGE,
-    dex::Move::LOW_SWEEP,      dex::Move::MOONBLAST,      dex::Move::MUD_SLAP,      dex::Move::NASTY_PLOT,
-    dex::Move::NOBLE_ROAR,     dex::Move::QUICK_ATTACK,   dex::Move::QUIVER_DANCE,  dex::Move::REFLECT,
-    dex::Move::REVERSAL,       dex::Move::SPIRIT_SHACKLE, dex::Move::SPLASH,        dex::Move::SWORDS_DANCE,
-    dex::Move::TACKLE,         dex::Move::THUNDERBOLT,    dex::Move::TRIPLE_ARROWS, dex::Move::VOLT_SWITCH,
-    dex::Move::WILL_O_WISP};
-
   inline static std::vector<dex::Move> availableAttackingMoves{};
-
-  static constexpr std::array<dex::Ability, 17U> availableAbilities{
-    dex::Ability::ANALYTIC,
-    dex::Ability::CLEAR_BODY,
-    dex::Ability::COMPETITIVE,
-    dex::Ability::DEFIANT,
-    dex::Ability::HONEY_GATHER,
-    dex::Ability::INFILTRATOR,
-    dex::Ability::IRON_FIST,
-    dex::Ability::LEVITATE,
-    dex::Ability::LONG_REACH,
-    dex::Ability::PRANKSTER,
-    dex::Ability::PLUS,
-    dex::Ability::SCRAPPY,
-    dex::Ability::STATIC,
-    dex::Ability::SWEET_VEIL,
-    dex::Ability::SYNCHRONIZE,
-    dex::Ability::TORRENT,
-    dex::Ability::TRACE,
-  };
-
-  static constexpr std::array<dex::Item, 14U> availableItems{
-    dex::Item::NO_ITEM,
-    dex::Item::ASSAULT_VEST,
-    dex::Item::BRIGHT_POWDER,
-    dex::Item::CHOICE_SCARF,
-    dex::Item::CHOICE_SPECS,
-    dex::Item::FOCUS_SASH,
-    dex::Item::KINGS_ROCK,
-    dex::Item::LIFE_ORB,
-    dex::Item::LUM_BERRY,
-    dex::Item::METRONOME,
-    dex::Item::MIRROR_HERB,
-    dex::Item::QUICK_CLAW,
-    dex::Item::QUICK_POWDER,
-    dex::Item::ROCKY_HELMET,
-  };
+  inline static std::vector<dex::Ability> availableAbilities{};
 
   template <typename T>
   static auto pickFromList(const T& list, types::rngState& rngState) {
@@ -77,10 +22,36 @@ struct Random {
     static constexpr bool run() { return Move::category(GameMechanics::LATEST) != dex::MoveCategory::STATUS; }
   };
 
+  template <typename Species>
+  struct RequiredAbility {
+    template <typename, typename = void>
+    struct hasRequiredAbility : std::false_type {};
+    template <typename T>
+    struct hasRequiredAbility<T, std::void_t<decltype(T::requiredAbility)>> : std::true_type {};
+
+    static constexpr dex::Ability run() {
+      dex::Ability ability = dex::Ability::NO_ABILITY;
+      if constexpr (hasRequiredAbility<Species>::value) {
+        ability = Species::requiredAbility(GameMechanics::LATEST);
+      }
+      return ability;
+    }
+  };
+
+  template <typename Ability>
+  struct HasRequiredSpecies {
+    template <typename, typename = void>
+    struct hasRequiredSpecies : std::false_type {};
+    template <typename T>
+    struct hasRequiredSpecies<T, std::void_t<typename T::requiredForms>> : std::true_type {};
+
+    static constexpr bool run() { return hasRequiredSpecies<Ability>::value; }
+  };
+
   static void setAttackingMoves() {
     if (!availableAttackingMoves.empty()) return;
 
-    for (dex::Move move : availableMoves) {
+    for (dex::Move move : dex::SUPPORTED_MOVES) {
       if (dex::enumToTag<IsAttacking>(move)) {
         availableAttackingMoves.push_back(move);
       }
@@ -95,7 +66,7 @@ struct Random {
       unusedMoves.assign(availableAttackingMoves.begin(), availableAttackingMoves.end());
     }
     else {
-      unusedMoves.assign(availableMoves.begin(), availableMoves.end());
+      unusedMoves.assign(dex::SUPPORTED_MOVES.begin(), dex::SUPPORTED_MOVES.end());
     }
 
     for (std::size_t i = 0; i < movesPicked.size(); i++) {
@@ -111,10 +82,25 @@ struct Random {
 
   static PokemonCreationInfo createRandomPokemon(types::rngState& rngState, Pokedex& pokedex) {
     PokemonCreationInfo info;
-    info.species = pickFromList(availableSpecies, rngState);
+    info.species = pickFromList(dex::SUPPORTED_SPECIES, rngState);
     info.level = pickFromBounds<Constants::PokemonLevel>(rngState);
-    info.item = pickFromList(availableItems, rngState);
-    info.ability = pickFromList(availableAbilities, rngState);
+    info.item = pickFromList(dex::SUPPORTED_ITEMS, rngState);
+
+    if (availableAbilities.empty()) {
+      for (dex::Ability ability : dex::SUPPORTED_ABILITIES) {
+        if (!dex::enumToTag<HasRequiredSpecies>(ability)) {
+          availableAbilities.push_back(ability);
+        }
+      }
+    }
+    dex::Ability requiredAbility = dex::enumToTag<RequiredAbility>(info.species);
+    if (requiredAbility == dex::Ability::NO_ABILITY) {
+      info.ability = pickFromList(availableAbilities, rngState);
+    }
+    else {
+      info.ability = requiredAbility;
+    }
+
     info.gender = (dex::Gender)internal::nextBoundedRandomValue(rngState, dex::TOTAL_GENDER_COUNT);
     info.nature = (dex::Nature)internal::nextBoundedRandomValue(rngState, dex::TOTAL_NATURE_COUNT + 1U);
 
@@ -345,7 +331,7 @@ struct Random {
    public:
     inline static const std::vector<std::string> TAGS = {
       getFirstTag(),
-      "RandomInputs",
+      (std::string)Benchmark::RANDOM_INPUTS_TAG,
       oneRandomBattle ? "OneRandomBattle" : "ManyRandomBattles",
       oneRandomInput ? "OneRandomInput" : "ManyRandomInputs",
     };

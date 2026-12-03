@@ -53,6 +53,8 @@ using ChooseOptionsFn = void(types::rngState&, Simulation&);
 using AssignInputsFn = void(types::rngState&, types::entityIndex, Simulation&, Pokedex&);
 
 struct Benchmark {
+  static constexpr std::string_view RANDOM_INPUTS_TAG = "RandomInputs";
+
   static inline types::entityIndex inputCount = 0U;
   static inline types::rngState rngState = 0U;
   static inline types::rngState sampleRngState = 0U;

@@ -22,6 +22,7 @@ struct Aegislash {
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
 
+  static constexpr Ability requiredAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
   static constexpr Species inBattleForm(GameMechanics) { return Species::SHIELD_AEGISLASH; }
 
   struct Strings {

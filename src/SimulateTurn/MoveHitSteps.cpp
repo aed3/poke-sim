@@ -138,16 +138,12 @@ void runMoveHitCheck(Simulation& simulation) {
 
   simulation.addToEntities<tags::CurrentMoveHit, tags::CurrentActionMove>();
 
+  internal::updateAllStats(simulation);
   Function(simulation);
 
   simulation.view<internal::setFailedActionMove, Tags<tags::FailedCurrentMoveHit>>();
   simulation.registry.clear<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
 }
-
-void trySetSlotConditionFromEffect(Simulation&) {}
-void trySetWeatherFromEffect(Simulation&) {}
-void trySetTerrainFromEffect(Simulation&) {}
-void trySetPseudoWeatherFromEffect(Simulation&) {}
 
 void setEffectSource(types::handle handle, CurrentActionSource source) {
   handle.emplace<CurrentEffectSource>(source.val);
@@ -160,18 +156,6 @@ void setEffectTarget(types::handle handle, TargetEntityHolder target) {
   handle.registry()->emplace<CurrentEffectAsTarget>(target.val, handle.entity());
 }
 
-void runEffect(Simulation& simulation) {
-  internal::tryBoost(simulation);
-  internal::trySetStatus(simulation);
-  internal::setVolatile(simulation);
-  internal::setSideCondition(simulation);
-  trySetSlotConditionFromEffect(simulation);
-  trySetWeatherFromEffect(simulation);
-  trySetTerrainFromEffect(simulation);
-  trySetPseudoWeatherFromEffect(simulation);
-  internal::runHitEvent(simulation);
-}
-
 void runMoveEffects(Simulation& simulation) {
   internal::EntityFilter<internal::tags::RunEffect> moveFilter{simulation};
   if (moveFilter.hasNoneSelected()) {
@@ -182,20 +166,7 @@ void runMoveEffects(Simulation& simulation) {
   moveFilter.view<setEffectTarget<CurrentActionSource>, Tags<move::effect::tags::MoveSource>>();
   moveFilter.view<setEffectTarget<CurrentActionTarget>, Tags<move::effect::tags::MoveTarget>>();
 
-  runEffect(simulation);
-  internal::clearCurrentEffect(simulation);
-
-  using LoopLimits = Constants::EffectStackLength;
-  types::effectStackIndex iterations = LoopLimits::MIN;
-  while (!simulation.hasNone<EffectStack>()) {
-    POKESIM_REQUIRE(iterations < LoopLimits::MAX, "More effects were stacked than should be possible");
-
-    internal::setCurrentEffectFromStack(simulation);
-    runEffect(simulation);
-    internal::clearCurrentBattleEffect(simulation);
-
-    iterations++;
-  }
+  internal::runEffectLoop(simulation);
 }
 
 template <typename ComponentToRemove>
@@ -427,8 +398,6 @@ void moveHitLoop(Simulation& simulation) {
 }  // namespace
 
 void internal::simulate_turn::runMoveHitChecks(Simulation& simulation) {
-  internal::updateAllStats(simulation);
-
   // invulnerabilityCheck
   runMoveHitCheck<hitCheck>(simulation);
   runMoveHitCheck<typeImmunityCheck>(simulation);

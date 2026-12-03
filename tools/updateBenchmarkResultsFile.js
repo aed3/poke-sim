@@ -109,7 +109,7 @@ const benchmarkProcess = exec('./build/benchmark-release/bin/PokeSimBenchmarks '
   {cwd: getFullPath()},
   (error) => {
     console.timeEnd('Benchmark Time');
-    if (!error) {
+    if (!error && process.argv.length <= 2) {
       fs.writeFileSync(benchmarkFilePath, newFile);
     }
     console.timeEnd('Total Time');

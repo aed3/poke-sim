@@ -556,16 +556,14 @@ void MirrorHerb::Effect::onUse(Simulation& simulation) {
 
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
     simulation.view<mirrorHerbOnUseSingles, Tags<tags::CanUseItem>>();
-    internal::tryBoost(simulation);
-    internal::clearCurrentBattleEffect(simulation);
+    internal::runEffectLoop(simulation, internal::tryBoost);
     simulation.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
   }
   else {
     simulation.view<mirrorHerbSetOrderEvent, Tags<tags::CanUseItem>>();
     pokesim::internal::simulate_turn::runOrderedEvent(simulation, [](Simulation& sim) {
       sim.view<mirrorHerbOnUseDoubles>();
-      internal::tryBoost(sim);
-      internal::clearCurrentBattleEffect(sim);
+      internal::runEffectLoop(sim, internal::tryBoost);
       sim.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
     });
   }

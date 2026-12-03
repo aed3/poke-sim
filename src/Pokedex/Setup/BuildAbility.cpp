@@ -16,7 +16,7 @@ struct BuildAbility {
  private:
   enum class Optional : std::uint8_t {
     properties,
-    associatedForms,
+    requiredForms,
   };
 
   template <auto Member>
@@ -27,7 +27,7 @@ struct BuildAbility {
   template <typename Type>
   struct has<Optional::properties, Type, void_t<Type::properties>> : std::true_type {};
   template <typename Type>
-  struct has<Optional::associatedForms, Type, std::void_t<typename Type::associatedForms>> : std::true_type {};
+  struct has<Optional::requiredForms, Type, std::void_t<typename Type::requiredForms>> : std::true_type {};
 
  public:
   static types::entity run(types::registry& registry, GameMechanics gameMechanic) {
@@ -39,8 +39,8 @@ struct BuildAbility {
       dex::emplaceTagFromEnum(Ability::properties(gameMechanic), ability);
     }
 
-    if constexpr (has<Optional::associatedForms, Ability>::value) {
-      ability.emplace<AbilityBaseForm>(Ability::associatedForms::base(gameMechanic));
+    if constexpr (has<Optional::requiredForms, Ability>::value) {
+      ability.emplace<AbilityBaseForm>(Ability::requiredForms::base(gameMechanic));
     }
 
     return ability.entity();

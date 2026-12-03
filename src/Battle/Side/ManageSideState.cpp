@@ -16,4 +16,6 @@ struct SetSideCondition {
 void setSideCondition(Simulation& simulation) {
   dex::forEachSideCondition<SetSideCondition>(simulation);
 }
+
+void trySetSlotConditionFromEffect(Simulation&) {}
 }  // namespace pokesim::internal

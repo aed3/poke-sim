@@ -194,8 +194,7 @@ void KingsShield::Effect::onTryHit(Simulation& simulation) {
   auto atkBoost = simulation.pokedex().getStaticValue<onTryMoveContactAtkBoost>();
 
   simulation.view<kingsShieldOnTryHit, Tags<KingsShield>>(atkBoost);
-  internal::tryBoost(simulation);
-  internal::clearCurrentBattleEffect(simulation);
+  internal::runEffectLoop(simulation, internal::tryBoost);
 }
 
 void KingsShield::Effect::onResidual(Simulation& simulation) {

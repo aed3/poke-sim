@@ -1,7 +1,9 @@
 #include "ManageBattleState.hpp"
 
 #include <Battle/Helpers/Helpers.hpp>
+#include <Battle/Pokemon/ManagePokemonState.hpp>
 #include <Battle/Pokemon/ManagePokemonTags.hpp>
+#include <Battle/Side/ManageSideState.hpp>
 #include <Components/Accuracy.hpp>
 #include <Components/ActionQueue.hpp>
 #include <Components/AddedTargets.hpp>
@@ -44,6 +46,7 @@
 #include <Pokedex/Effects/headers.hpp>
 #include <Pokedex/EnumToTag/MoveEnumToTag.hpp>
 #include <Pokedex/Pokedex.hpp>
+#include <Simulation/RunEvent.hpp>
 #include <Simulation/Simulation.hpp>
 #include <Simulation/SimulationResults.hpp>
 #include <Types/Entity.hpp>
@@ -346,6 +349,22 @@ void clearSwitchAction(Simulation& simulation) {
   simulation.registry.clear<action::tags::Switch, action::tags::ActiveSwitch, action::tags::NotFaintedActiveSwitch>();
 }
 
+void trySetWeatherFromEffect(Simulation&) {}
+void trySetTerrainFromEffect(Simulation&) {}
+void trySetPseudoWeatherFromEffect(Simulation&) {}
+
+void runEffect(Simulation& simulation) {
+  tryBoost(simulation);
+  trySetStatus(simulation);
+  setVolatile(simulation);
+  setSideCondition(simulation);
+  trySetSlotConditionFromEffect(simulation);
+  trySetWeatherFromEffect(simulation);
+  trySetTerrainFromEffect(simulation);
+  trySetPseudoWeatherFromEffect(simulation);
+  runHitEvent(simulation);
+}
+
 void clearCurrentEffect(Simulation& simulation) {
   simulation.registry.clear<CurrentEffectSource, CurrentEffectTarget, CurrentEffectsAsSource, CurrentEffectAsTarget>();
 }
@@ -362,6 +381,23 @@ void setCurrentEffectFromStack(Simulation& simulation) {
 void clearCurrentBattleEffect(Simulation& simulation) {
   clearEffectComponents(simulation.registry, simulation.registry.view<pokesim::tags::Battle>());
   clearCurrentEffect(simulation);
+}
+
+void runEffectLoop(Simulation& simulation, types::callback initialEffectFunction) {
+  initialEffectFunction(simulation);
+  clearCurrentBattleEffect(simulation);
+
+  using LoopLimits = Constants::EffectStackLength;
+  types::effectStackIndex iterations = LoopLimits::MIN;
+  while (!simulation.hasNone<EffectStack>()) {
+    POKESIM_REQUIRE(iterations < LoopLimits::MAX, "More effects were stacked than should be possible");
+
+    setCurrentEffectFromStack(simulation);
+    runEffect(simulation);
+    clearCurrentBattleEffect(simulation);
+
+    iterations++;
+  }
 }
 
 void setCurrentEffectAsBoost(

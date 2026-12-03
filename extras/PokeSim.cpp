@@ -4281,16 +4281,12 @@ void runMoveHitCheck(Simulation& simulation) {
 
   simulation.addToEntities<tags::CurrentMoveHit, tags::CurrentActionMove>();
 
+  internal::updateAllStats(simulation);
   Function(simulation);
 
   simulation.view<internal::setFailedActionMove, Tags<tags::FailedCurrentMoveHit>>();
   simulation.registry.clear<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
 }
-
-void trySetSlotConditionFromEffect(Simulation&) {}
-void trySetWeatherFromEffect(Simulation&) {}
-void trySetTerrainFromEffect(Simulation&) {}
-void trySetPseudoWeatherFromEffect(Simulation&) {}
 
 void setEffectSource(types::handle handle, CurrentActionSource source) {
   handle.emplace<CurrentEffectSource>(source.val);
@@ -4303,18 +4299,6 @@ void setEffectTarget(types::handle handle, TargetEntityHolder target) {
   handle.registry()->emplace<CurrentEffectAsTarget>(target.val, handle.entity());
 }
 
-void runEffect(Simulation& simulation) {
-  internal::tryBoost(simulation);
-  internal::trySetStatus(simulation);
-  internal::setVolatile(simulation);
-  internal::setSideCondition(simulation);
-  trySetSlotConditionFromEffect(simulation);
-  trySetWeatherFromEffect(simulation);
-  trySetTerrainFromEffect(simulation);
-  trySetPseudoWeatherFromEffect(simulation);
-  internal::runHitEvent(simulation);
-}
-
 void runMoveEffects(Simulation& simulation) {
   internal::EntityFilter<internal::tags::RunEffect> moveFilter{simulation};
   if (moveFilter.hasNoneSelected()) {
@@ -4325,20 +4309,7 @@ void runMoveEffects(Simulation& simulation) {
   moveFilter.view<setEffectTarget<CurrentActionSource>, Tags<move::effect::tags::MoveSource>>();
   moveFilter.view<setEffectTarget<CurrentActionTarget>, Tags<move::effect::tags::MoveTarget>>();
 
-  runEffect(simulation);
-  internal::clearCurrentEffect(simulation);
-
-  using LoopLimits = Constants::EffectStackLength;
-  types::effectStackIndex iterations = LoopLimits::MIN;
-  while (!simulation.hasNone<EffectStack>()) {
-    POKESIM_REQUIRE(iterations < LoopLimits::MAX, "More effects were stacked than should be possible");
-
-    internal::setCurrentEffectFromStack(simulation);
-    runEffect(simulation);
-    internal::clearCurrentBattleEffect(simulation);
-
-    iterations++;
-  }
+  internal::runEffectLoop(simulation);
 }
 
 template <typename ComponentToRemove>
@@ -4570,8 +4541,6 @@ void moveHitLoop(Simulation& simulation) {
 }  // namespace
 
 void internal::simulate_turn::runMoveHitChecks(Simulation& simulation) {
-  internal::updateAllStats(simulation);
-
   // invulnerabilityCheck
   runMoveHitCheck<hitCheck>(simulation);
   runMoveHitCheck<typeImmunityCheck>(simulation);
@@ -5717,7 +5686,7 @@ struct BuildAbility {
  private:
   enum class Optional : std::uint8_t {
     properties,
-    associatedForms,
+    requiredForms,
   };
 
   template <auto Member>
@@ -5728,7 +5697,7 @@ struct BuildAbility {
   template <typename Type>
   struct has<Optional::properties, Type, void_t<Type::properties>> : std::true_type {};
   template <typename Type>
-  struct has<Optional::associatedForms, Type, std::void_t<typename Type::associatedForms>> : std::true_type {};
+  struct has<Optional::requiredForms, Type, std::void_t<typename Type::requiredForms>> : std::true_type {};
 
  public:
   static types::entity run(types::registry& registry, GameMechanics gameMechanic) {
@@ -5740,8 +5709,8 @@ struct BuildAbility {
       dex::emplaceTagFromEnum(Ability::properties(gameMechanic), ability);
     }
 
-    if constexpr (has<Optional::associatedForms, Ability>::value) {
-      ability.emplace<AbilityBaseForm>(Ability::associatedForms::base(gameMechanic));
+    if constexpr (has<Optional::requiredForms, Ability>::value) {
+      ability.emplace<AbilityBaseForm>(Ability::requiredForms::base(gameMechanic));
     }
 
     return ability.entity();
@@ -5766,15 +5735,15 @@ types::entity Pokedex::buildAbility(dex::Ability ability, types::registry& regis
 namespace pokesim {
 namespace {
 template <typename Ability>
-struct AddAssociatedFormsToSet {
+struct AddRequiredFormsToSet {
   template <typename, typename = void>
-  struct hasAssociatedForms : std::false_type {};
+  struct hasRequiredForms : std::false_type {};
   template <typename T>
-  struct hasAssociatedForms<T, std::void_t<typename T::associatedForms>> : std::true_type {};
+  struct hasRequiredForms<T, std::void_t<typename T::requiredForms>> : std::true_type {};
 
   static void run(entt::dense_set<dex::Species>& speciesSet, const Pokedex* pokedex) {
-    if constexpr (hasAssociatedForms<Ability>::value) {
-      for (dex::Species species : pokedex->getStaticValue<Ability::associatedForms::all>()) {
+    if constexpr (hasRequiredForms<Ability>::value) {
+      for (dex::Species species : pokedex->getStaticValue<Ability::requiredForms::all>()) {
         speciesSet.insert(species);
       }
     }
@@ -5826,7 +5795,7 @@ void Pokedex::loadForBattleInfo(const std::vector<BattleCreationInfo>& battleInf
   entt::dense_set<dex::Move> moveSet{};
   entt::dense_set<dex::Ability> abilitySet{};
   entt::dense_set<dex::Species> speciesMissingAbility{};
-  entt::dense_set<dex::Species> associatedFormsForAbilities{};
+  entt::dense_set<dex::Species> requiredFormsForAbilities{};
 
   for (const BattleCreationInfo& battleCreationInfo : battleInfoList) {
     for (const auto& side : battleCreationInfo.sides) {
@@ -5867,9 +5836,9 @@ void Pokedex::loadForBattleInfo(const std::vector<BattleCreationInfo>& battleInf
   loadAbilities(abilitySet);
 
   for (dex::Ability ability : abilitySet) {
-    dex::enumToTag<AddAssociatedFormsToSet>(ability, associatedFormsForAbilities, this);
+    dex::enumToTag<AddRequiredFormsToSet>(ability, requiredFormsForAbilities, this);
   }
-  loadSpecies(associatedFormsForAbilities);
+  loadSpecies(requiredFormsForAbilities);
 }
 }  // namespace pokesim
 
@@ -6042,8 +6011,7 @@ void KingsShield::Effect::onTryHit(Simulation& simulation) {
   auto atkBoost = simulation.pokedex().getStaticValue<onTryMoveContactAtkBoost>();
 
   simulation.view<kingsShieldOnTryHit, Tags<KingsShield>>(atkBoost);
-  internal::tryBoost(simulation);
-  internal::clearCurrentBattleEffect(simulation);
+  internal::runEffectLoop(simulation, internal::tryBoost);
 }
 
 void KingsShield::Effect::onResidual(Simulation& simulation) {
@@ -6621,16 +6589,14 @@ void MirrorHerb::Effect::onUse(Simulation& simulation) {
 
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
     simulation.view<mirrorHerbOnUseSingles, Tags<tags::CanUseItem>>();
-    internal::tryBoost(simulation);
-    internal::clearCurrentBattleEffect(simulation);
+    internal::runEffectLoop(simulation, internal::tryBoost);
     simulation.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
   }
   else {
     simulation.view<mirrorHerbSetOrderEvent, Tags<tags::CanUseItem>>();
     pokesim::internal::simulate_turn::runOrderedEvent(simulation, [](Simulation& sim) {
       sim.view<mirrorHerbOnUseDoubles>();
-      internal::tryBoost(sim);
-      internal::clearCurrentBattleEffect(sim);
+      internal::runEffectLoop(sim, internal::tryBoost);
       sim.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
     });
   }
@@ -7037,7 +7003,7 @@ void stanceChanceOnModifyMove(
   types::handle handle, SpeciesName species, const CurrentActionMovesAsSource& moves, const Pokedex& pokedex) {
   POKESIM_REQUIRE(
     [&]() {
-      auto forms = pokedex.getStaticValue<StanceChange::associatedForms::all>();
+      auto forms = pokedex.getStaticValue<StanceChange::requiredForms::all>();
       return std::find(forms.begin(), forms.end(), species.val) != forms.end();
     }(),
     "This ability should not exist on Pokemon without those species.");
@@ -8199,6 +8165,8 @@ struct SetSideCondition {
 void setSideCondition(Simulation& simulation) {
   dex::forEachSideCondition<SetSideCondition>(simulation);
 }
+
+void trySetSlotConditionFromEffect(Simulation&) {}
 }  // namespace pokesim::internal
 
 ////////////////// END OF src/Battle/Side/ManageSideState.cpp //////////////////
@@ -8981,32 +8949,35 @@ void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species
   changeForFormChange(handle, newSpecies, pokedex);
 }
 
-void transformInto(types::handle sourceHandle, types::entity target, const Pokedex& pokedex) {
-  types::handle targetHandle{*sourceHandle.registry(), target};
-  if (targetHandle.all_of<TransformedFrom>()) {
+void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex) {
+  types::handle transformingIntoHandle{*transformerHandle.registry(), transformingInto};
+  if (transformingIntoHandle.all_of<TransformedFrom>() || transformerHandle.all_of<TransformedFrom>()) {
     return;
   }
 
   auto [sourceSpecies, sourceTypes, sourceMoves, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
-    sourceHandle.get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+    transformerHandle
+      .get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
   auto [targetSpecies, targetTypes, targetMoves, targetAtk, targetDef, targetSpa, targetSpd, targetSpe] =
-    targetHandle.get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+    transformingIntoHandle
+      .get<SpeciesName, SpeciesTypes, MoveSlots, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
 
   dex::Ability sourceAbility = dex::Ability::NO_ABILITY;
   dex::Ability targetAbility = dex::Ability::NO_ABILITY;
-  pokedex.forEachLoadedAbility([&sourceHandle, &targetHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
-    if (dex::enumToTag<RemoveIfHas>(ability, sourceHandle)) {
-      sourceAbility = ability;
-    }
-    if (dex::hasTag(ability, targetHandle)) {
-      targetAbility = ability;
-    }
-  });
+  pokedex.forEachLoadedAbility(
+    [&transformerHandle, &transformingIntoHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
+      if (dex::enumToTag<RemoveIfHas>(ability, transformerHandle)) {
+        sourceAbility = ability;
+      }
+      if (dex::hasTag(ability, transformingIntoHandle)) {
+        targetAbility = ability;
+      }
+    });
 
   POKESIM_REQUIRE(sourceAbility != dex::Ability::NO_ABILITY, "Every Pokemon should have an ability (for now).");
   POKESIM_REQUIRE(targetAbility != dex::Ability::NO_ABILITY, "Every Pokemon should have an ability (for now).");
 
-  sourceHandle.emplace<TransformedFrom>(TransformedFrom{sourceSpecies.val, sourceAbility, sourceMoves.val});
+  transformerHandle.emplace<TransformedFrom>(TransformedFrom{sourceSpecies.val, sourceAbility, sourceMoves.val});
 
   sourceSpecies = targetSpecies;
   sourceTypes = targetTypes;
@@ -9015,7 +8986,7 @@ void transformInto(types::handle sourceHandle, types::entity target, const Poked
   sourceSpa = targetSpa;
   sourceSpd = targetSpd;
   sourceSpe = targetSpe;
-  dex::emplaceTagFromEnum(targetAbility, sourceHandle);
+  dex::emplaceTagFromEnum(targetAbility, transformerHandle);
 
   sourceMoves.val.pop_count(sourceMoves.val.size());
   for (MoveSlot targetMoveSlot : targetMoves.val) {
@@ -9026,21 +8997,28 @@ void transformInto(types::handle sourceHandle, types::entity target, const Poked
     });
   }
 
-  if (targetHandle.all_of<AtkBoost>()) sourceHandle.emplace_or_replace<AtkBoost>(targetHandle.get<AtkBoost>());
-  if (targetHandle.all_of<DefBoost>()) sourceHandle.emplace_or_replace<DefBoost>(targetHandle.get<DefBoost>());
-  if (targetHandle.all_of<SpaBoost>()) sourceHandle.emplace_or_replace<SpaBoost>(targetHandle.get<SpaBoost>());
-  if (targetHandle.all_of<SpdBoost>()) sourceHandle.emplace_or_replace<SpdBoost>(targetHandle.get<SpdBoost>());
-  if (targetHandle.all_of<SpeBoost>()) sourceHandle.emplace_or_replace<SpeBoost>(targetHandle.get<SpeBoost>());
-  if (targetHandle.all_of<AccBoost>()) sourceHandle.emplace_or_replace<AccBoost>(targetHandle.get<AccBoost>());
-  if (targetHandle.all_of<EvaBoost>()) sourceHandle.emplace_or_replace<EvaBoost>(targetHandle.get<EvaBoost>());
+  if (transformingIntoHandle.all_of<AtkBoost>())
+    transformerHandle.emplace_or_replace<AtkBoost>(transformingIntoHandle.get<AtkBoost>());
+  if (transformingIntoHandle.all_of<DefBoost>())
+    transformerHandle.emplace_or_replace<DefBoost>(transformingIntoHandle.get<DefBoost>());
+  if (transformingIntoHandle.all_of<SpaBoost>())
+    transformerHandle.emplace_or_replace<SpaBoost>(transformingIntoHandle.get<SpaBoost>());
+  if (transformingIntoHandle.all_of<SpdBoost>())
+    transformerHandle.emplace_or_replace<SpdBoost>(transformingIntoHandle.get<SpdBoost>());
+  if (transformingIntoHandle.all_of<SpeBoost>())
+    transformerHandle.emplace_or_replace<SpeBoost>(transformingIntoHandle.get<SpeBoost>());
+  if (transformingIntoHandle.all_of<AccBoost>())
+    transformerHandle.emplace_or_replace<AccBoost>(transformingIntoHandle.get<AccBoost>());
+  if (transformingIntoHandle.all_of<EvaBoost>())
+    transformerHandle.emplace_or_replace<EvaBoost>(transformingIntoHandle.get<EvaBoost>());
 
-  setAllUpdateStats(sourceHandle);
-  sourceHandle.remove<dex::ChoiceLock, DisabledMoveSlots, LastUsedMove>();
+  setAllUpdateStats(transformerHandle);
+  transformerHandle.remove<dex::ChoiceLock, DisabledMoveSlots, TemporaryFormChangedFrom, LastUsedMove>();
 
   // Technically, EndAbility should be called as well for the source's original ability, but since neither Ditto nor Mew
   // have abilities that need that, I'll let it go for now.
   if (sourceAbility != targetAbility) {
-    sourceHandle.emplace<pokesim::internal::tags::StartAbility>();
+    transformerHandle.emplace<pokesim::internal::tags::StartAbility>();
   }
 }
 
@@ -9423,6 +9401,22 @@ void clearSwitchAction(Simulation& simulation) {
   simulation.registry.clear<action::tags::Switch, action::tags::ActiveSwitch, action::tags::NotFaintedActiveSwitch>();
 }
 
+void trySetWeatherFromEffect(Simulation&) {}
+void trySetTerrainFromEffect(Simulation&) {}
+void trySetPseudoWeatherFromEffect(Simulation&) {}
+
+void runEffect(Simulation& simulation) {
+  tryBoost(simulation);
+  trySetStatus(simulation);
+  setVolatile(simulation);
+  setSideCondition(simulation);
+  trySetSlotConditionFromEffect(simulation);
+  trySetWeatherFromEffect(simulation);
+  trySetTerrainFromEffect(simulation);
+  trySetPseudoWeatherFromEffect(simulation);
+  runHitEvent(simulation);
+}
+
 void clearCurrentEffect(Simulation& simulation) {
   simulation.registry.clear<CurrentEffectSource, CurrentEffectTarget, CurrentEffectsAsSource, CurrentEffectAsTarget>();
 }
@@ -9439,6 +9433,23 @@ void setCurrentEffectFromStack(Simulation& simulation) {
 void clearCurrentBattleEffect(Simulation& simulation) {
   clearEffectComponents(simulation.registry, simulation.registry.view<pokesim::tags::Battle>());
   clearCurrentEffect(simulation);
+}
+
+void runEffectLoop(Simulation& simulation, types::callback initialEffectFunction) {
+  initialEffectFunction(simulation);
+  clearCurrentBattleEffect(simulation);
+
+  using LoopLimits = Constants::EffectStackLength;
+  types::effectStackIndex iterations = LoopLimits::MIN;
+  while (!simulation.hasNone<EffectStack>()) {
+    POKESIM_REQUIRE(iterations < LoopLimits::MAX, "More effects were stacked than should be possible");
+
+    setCurrentEffectFromStack(simulation);
+    runEffect(simulation);
+    clearCurrentBattleEffect(simulation);
+
+    iterations++;
+  }
 }
 
 void setCurrentEffectAsBoost(

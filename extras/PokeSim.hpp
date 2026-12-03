@@ -366,6 +366,7 @@
  * src/CalcDamage/CalcDamageDebugChecks.hpp
  * src/Battle/Pokemon/ManagePokemonTags.hpp
  * src/AnalyzeEffect/AnalyzeEffectDebugChecks.hpp
+ * src/Simulation/Supported.hpp
  * src/PokeSim.hpp
  */
 
@@ -21453,6 +21454,10 @@ struct Imposter {
            AbilityProperty::NO_ENTRAINMENT | AbilityProperty::NO_TRACE;
   }
 
+  struct associatedForms {
+    static constexpr std::array<Species, 1U> all(GameMechanics) { return {Species::DITTO}; }
+  };
+
   struct Strings {
     static constexpr std::string_view name() { return "Imposter"; }
     static constexpr std::string_view smogonId() { return "imposter"; }
@@ -21649,7 +21654,7 @@ struct StanceChange {
            AbilityProperty::NO_TRACE;
   }
 
-  struct associatedForms {
+  struct requiredForms {
     static constexpr Species base(GameMechanics) { return Species::SHIELD_AEGISLASH; }
     static constexpr std::array<Species, 2U> all(GameMechanics) {
       return {Species::SHIELD_AEGISLASH, Species::BLADE_AEGISLASH};
@@ -25051,6 +25056,7 @@ struct Aegislash {
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
 
+  static constexpr Ability requiredAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
   static constexpr Species inBattleForm(GameMechanics) { return Species::SHIELD_AEGISLASH; }
 
   struct Strings {
@@ -26934,7 +26940,7 @@ void tryTrap(Simulation& simulation);
 void trap(types::handle handle, SpeciesTypes types, const Pokedex& pokedex);
 
 void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species newSpecies, const Pokedex& pokedex);
-void transformInto(types::handle sourceHandle, types::entity target, const Pokedex& pokedex);
+void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex);
 
 void updateAllStats(Simulation& simulation);
 void updateAtk(Simulation& simulation, bool ignoreBoosts);
@@ -29339,9 +29345,16 @@ void setFailedActionMove(
 void clearMoveAction(Simulation& simulation);
 void clearSwitchAction(Simulation& simulation);
 
+void trySetWeatherFromEffect(Simulation& simulation);
+void trySetTerrainFromEffect(Simulation& simulation);
+void trySetPseudoWeatherFromEffect(Simulation& simulation);
+
+void runEffect(Simulation& simulation);
 void clearCurrentEffect(Simulation& simulation);
 void setCurrentEffectFromStack(Simulation& simulation);
 void clearCurrentBattleEffect(Simulation& simulation);
+
+void runEffectLoop(Simulation& simulation, types::callback initialEffectFunction = runEffect);
 
 void setCurrentEffectAsBoost(
   types::registry& registry, types::entity source, types::entity target, types::entity battle, dex::Stat boostStat,
@@ -29663,6 +29676,7 @@ class Simulation;
 
 namespace internal {
 void setSideCondition(Simulation& simulation);
+void trySetSlotConditionFromEffect(Simulation& simulation);
 }  // namespace internal
 }  // namespace pokesim
 
@@ -30854,3 +30868,63 @@ struct Checks {
 #endif
 
 //////////// END OF src/AnalyzeEffect/AnalyzeEffectDebugChecks.hpp /////////////
+
+//////////////////// START OF src/Simulation/Supported.hpp /////////////////////
+
+namespace pokesim::dex {
+static constexpr std::array<Species, 16U> SUPPORTED_SPECIES{
+  Species::DITTO,
+  Species::AMPHAROS,
+  Species::GARDEVOIR,
+  Species::CLAYDOL,
+  Species::EMPOLEON,
+  Species::MAGNEZONE,
+  Species::BRAVIARY,
+  Species::PANGORO,
+  Species::AEGISLASH,
+  Species::SHIELD_AEGISLASH,
+  Species::BLADE_AEGISLASH,
+  Species::DECIDUEYE,
+  Species::HISUIAN_DECIDUEYE,
+  Species::RIBOMBEE,
+  Species::GRIMMSNARL,
+  Species::DRAGAPULT,
+};
+
+static constexpr std::array<Move, 36U> SUPPORTED_MOVES{
+  Move::AGILITY,      Move::ALLY_SWITCH,    Move::AMNESIA,       Move::BULK_UP,      Move::CHILLING_WATER,
+  Move::CLOSE_COMBAT, Move::CONFIDE,        Move::DOUBLE_TEAM,   Move::FLASH_CANNON, Move::FURY_ATTACK,
+  Move::GLARE,        Move::GROWL,          Move::HONE_CLAWS,    Move::IRON_DEFENSE, Move::KINGS_SHIELD,
+  Move::KNOCK_OFF,    Move::LEAFAGE,        Move::LOW_SWEEP,     Move::MOONBLAST,    Move::MUD_SLAP,
+  Move::NASTY_PLOT,   Move::NOBLE_ROAR,     Move::QUICK_ATTACK,  Move::QUIVER_DANCE, Move::REFLECT,
+  Move::REVERSAL,     Move::SPIRIT_SHACKLE, Move::SPLASH,        Move::SWORDS_DANCE, Move::TACKLE,
+  Move::THUNDERBOLT,  Move::TRANSFORM,      Move::TRIPLE_ARROWS, Move::VOLT_SWITCH,  Move::WILL_O_WISP,
+  Move::ZAP_CANNON,
+};
+
+static constexpr std::array<Ability, 20U> SUPPORTED_ABILITIES{
+  Ability::ANALYTIC, Ability::CLEAR_BODY,  Ability::COMPETITIVE, Ability::DEFIANT,       Ability::HONEY_GATHER,
+  Ability::IMPOSTER, Ability::INFILTRATOR, Ability::IRON_FIST,   Ability::LEVITATE,      Ability::LONG_REACH,
+  Ability::OVERGROW, Ability::PLUS,        Ability::PRANKSTER,   Ability::STANCE_CHANGE, Ability::SCRAPPY,
+  Ability::STATIC,   Ability::SWEET_VEIL,  Ability::SYNCHRONIZE, Ability::TORRENT,       Ability::TRACE,
+};
+
+static constexpr std::array<Item, 14U> SUPPORTED_ITEMS{
+  Item::NO_ITEM,
+  Item::ASSAULT_VEST,
+  Item::BRIGHT_POWDER,
+  Item::CHOICE_SCARF,
+  Item::CHOICE_SPECS,
+  Item::FOCUS_SASH,
+  Item::KINGS_ROCK,
+  Item::LIFE_ORB,
+  Item::LUM_BERRY,
+  Item::METRONOME,
+  Item::MIRROR_HERB,
+  Item::QUICK_CLAW,
+  Item::QUICK_POWDER,
+  Item::ROCKY_HELMET,
+};
+}  // namespace pokesim::dex
+
+///////////////////// END OF src/Simulation/Supported.hpp //////////////////////
