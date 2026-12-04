@@ -1,12 +1,13 @@
-#pragma once
-
 #include <Types/Enums/Ability.hpp>
 #include <Types/Enums/Item.hpp>
 #include <Types/Enums/Move.hpp>
 #include <Types/Enums/Species.hpp>
 #include <array>
 
-namespace pokesim::dex {
+#include "Pokedex.hpp"
+
+namespace pokesim {
+namespace dex {
 static constexpr std::array<Species, 16U> SUPPORTED_SPECIES{
   Species::DITTO,
   Species::AMPHAROS,
@@ -60,4 +61,21 @@ static constexpr std::array<Item, 14U> SUPPORTED_ITEMS{
   Item::QUICK_POWDER,
   Item::ROCKY_HELMET,
 };
-}  // namespace pokesim::dex
+}  // namespace dex
+
+types::listReference<dex::Species> Pokedex::supportedSpecies(GameMechanics) {
+  return {dex::SUPPORTED_SPECIES};
+}
+
+types::listReference<dex::Item> Pokedex::supportedItems(GameMechanics) {
+  return {dex::SUPPORTED_ITEMS};
+}
+
+types::listReference<dex::Move> Pokedex::supportedMoves(GameMechanics) {
+  return {dex::SUPPORTED_MOVES};
+}
+
+types::listReference<dex::Ability> Pokedex::supportedAbilities(GameMechanics) {
+  return {dex::SUPPORTED_ABILITIES};
+}
+}  // namespace pokesim

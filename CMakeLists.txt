@@ -204,6 +204,7 @@ setup_target(
     src/Pokedex/Setup/BuildItem.cpp
     src/Pokedex/Setup/BuildMove.cpp
     src/Pokedex/Setup/BuildSpecies.cpp
+    src/Pokedex/Supported.cpp
     src/SimulateTurn/CalcDamageSpecifics.cpp
     src/SimulateTurn/Decisions.cpp
     src/SimulateTurn/ManageActionQueue.cpp

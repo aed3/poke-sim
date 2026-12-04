@@ -4,6 +4,7 @@
 #include <Config/Require.hpp>
 #include <Types/Entity.hpp>
 #include <Types/Enums/headers.hpp>
+#include <Types/ListReference.hpp>
 #include <Types/Registry.hpp>
 #include <entt/container/dense_map.hpp>
 #include <entt/container/dense_set.hpp>
@@ -122,6 +123,11 @@ class Pokedex {
   constexpr auto getStaticValue(Args&&... args) const {
     return constants.getStaticValue<DataFunction>(std::forward<Args>(args)...);
   }
+
+  static types::listReference<dex::Species> supportedSpecies(GameMechanics gameMechanic);
+  static types::listReference<dex::Item> supportedItems(GameMechanics gameMechanic);
+  static types::listReference<dex::Move> supportedMoves(GameMechanics gameMechanic);
+  static types::listReference<dex::Ability> supportedAbilities(GameMechanics gameMechanic);
 
   /**
    * @brief Calls the load functions for a set of species to add their data to a Pokedex's storage.

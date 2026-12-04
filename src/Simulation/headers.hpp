@@ -9,4 +9,3 @@
 #include "SimulationOptions.hpp"
 #include "SimulationResults.hpp"
 #include "SimulationSetupDebugChecks.hpp"
-#include "Supported.hpp"

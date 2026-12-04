@@ -261,6 +261,7 @@
  * src/Types/Enums/MoveCategory.hpp
  * src/Types/Enums/MoveProperty.hpp
  * src/Types/Enums/MoveTarget.hpp
+ * src/Types/ListReference.hpp
  * src/Pokedex/Pokedex.hpp
  * src/Pokedex/EnumToTag/ItemEnumToTag.hpp
  * src/Pokedex/EnumToTag/StatusEnumToTag.hpp
@@ -366,7 +367,6 @@
  * src/CalcDamage/CalcDamageDebugChecks.hpp
  * src/Battle/Pokemon/ManagePokemonTags.hpp
  * src/AnalyzeEffect/AnalyzeEffectDebugChecks.hpp
- * src/Simulation/Supported.hpp
  * src/PokeSim.hpp
  */
 
@@ -23478,6 +23478,31 @@ static constexpr std::uint8_t TOTAL_MOVE_TARGET_COUNT = (std::uint8_t)MoveTarget
 
 //////////////////// END OF src/Types/Enums/MoveTarget.hpp /////////////////////
 
+///////////////////// START OF src/Types/ListReference.hpp /////////////////////
+
+namespace pokesim::types {
+template <typename Type>
+struct listReference {
+ private:
+  const Type* listBegin;
+  const Type* listEnd;
+
+ public:
+  template <typename List>
+  constexpr listReference(const List& list) : listBegin(list.data()), listEnd(std::next(listBegin, list.size())) {}
+
+  constexpr const Type* begin() const { return listBegin; }
+  constexpr const Type* end() const { return listEnd; }
+  constexpr Type at(std::size_t index) const {
+    POKESIM_REQUIRE(index < size(), "Accessing out of bounds.");
+    return *std::next(begin(), index);
+  }
+  constexpr std::size_t size() const { return std::distance(listBegin, listEnd); }
+};
+}  // namespace pokesim::types
+
+////////////////////// END OF src/Types/ListReference.hpp //////////////////////
+
 /////////////////////// START OF src/Pokedex/Pokedex.hpp ///////////////////////
 
 namespace pokesim {
@@ -23590,6 +23615,11 @@ class Pokedex {
   constexpr auto getStaticValue(Args&&... args) const {
     return constants.getStaticValue<DataFunction>(std::forward<Args>(args)...);
   }
+
+  static types::listReference<dex::Species> supportedSpecies(GameMechanics gameMechanic);
+  static types::listReference<dex::Item> supportedItems(GameMechanics gameMechanic);
+  static types::listReference<dex::Move> supportedMoves(GameMechanics gameMechanic);
+  static types::listReference<dex::Ability> supportedAbilities(GameMechanics gameMechanic);
 
   /**
    * @brief Calls the load functions for a set of species to add their data to a Pokedex's storage.
@@ -30868,63 +30898,3 @@ struct Checks {
 #endif
 
 //////////// END OF src/AnalyzeEffect/AnalyzeEffectDebugChecks.hpp /////////////
-
-//////////////////// START OF src/Simulation/Supported.hpp /////////////////////
-
-namespace pokesim::dex {
-static constexpr std::array<Species, 16U> SUPPORTED_SPECIES{
-  Species::DITTO,
-  Species::AMPHAROS,
-  Species::GARDEVOIR,
-  Species::CLAYDOL,
-  Species::EMPOLEON,
-  Species::MAGNEZONE,
-  Species::BRAVIARY,
-  Species::PANGORO,
-  Species::AEGISLASH,
-  Species::SHIELD_AEGISLASH,
-  Species::BLADE_AEGISLASH,
-  Species::DECIDUEYE,
-  Species::HISUIAN_DECIDUEYE,
-  Species::RIBOMBEE,
-  Species::GRIMMSNARL,
-  Species::DRAGAPULT,
-};
-
-static constexpr std::array<Move, 36U> SUPPORTED_MOVES{
-  Move::AGILITY,      Move::ALLY_SWITCH,    Move::AMNESIA,       Move::BULK_UP,      Move::CHILLING_WATER,
-  Move::CLOSE_COMBAT, Move::CONFIDE,        Move::DOUBLE_TEAM,   Move::FLASH_CANNON, Move::FURY_ATTACK,
-  Move::GLARE,        Move::GROWL,          Move::HONE_CLAWS,    Move::IRON_DEFENSE, Move::KINGS_SHIELD,
-  Move::KNOCK_OFF,    Move::LEAFAGE,        Move::LOW_SWEEP,     Move::MOONBLAST,    Move::MUD_SLAP,
-  Move::NASTY_PLOT,   Move::NOBLE_ROAR,     Move::QUICK_ATTACK,  Move::QUIVER_DANCE, Move::REFLECT,
-  Move::REVERSAL,     Move::SPIRIT_SHACKLE, Move::SPLASH,        Move::SWORDS_DANCE, Move::TACKLE,
-  Move::THUNDERBOLT,  Move::TRANSFORM,      Move::TRIPLE_ARROWS, Move::VOLT_SWITCH,  Move::WILL_O_WISP,
-  Move::ZAP_CANNON,
-};
-
-static constexpr std::array<Ability, 20U> SUPPORTED_ABILITIES{
-  Ability::ANALYTIC, Ability::CLEAR_BODY,  Ability::COMPETITIVE, Ability::DEFIANT,       Ability::HONEY_GATHER,
-  Ability::IMPOSTER, Ability::INFILTRATOR, Ability::IRON_FIST,   Ability::LEVITATE,      Ability::LONG_REACH,
-  Ability::OVERGROW, Ability::PLUS,        Ability::PRANKSTER,   Ability::STANCE_CHANGE, Ability::SCRAPPY,
-  Ability::STATIC,   Ability::SWEET_VEIL,  Ability::SYNCHRONIZE, Ability::TORRENT,       Ability::TRACE,
-};
-
-static constexpr std::array<Item, 14U> SUPPORTED_ITEMS{
-  Item::NO_ITEM,
-  Item::ASSAULT_VEST,
-  Item::BRIGHT_POWDER,
-  Item::CHOICE_SCARF,
-  Item::CHOICE_SPECS,
-  Item::FOCUS_SASH,
-  Item::KINGS_ROCK,
-  Item::LIFE_ORB,
-  Item::LUM_BERRY,
-  Item::METRONOME,
-  Item::MIRROR_HERB,
-  Item::QUICK_CLAW,
-  Item::QUICK_POWDER,
-  Item::ROCKY_HELMET,
-};
-}  // namespace pokesim::dex
-
-///////////////////// END OF src/Simulation/Supported.hpp //////////////////////

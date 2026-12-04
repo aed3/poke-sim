@@ -441,7 +441,7 @@ void modifyMoves(Simulation& simulation) {
 
   if (
     moveFilter.template hasNoneSelected<tags::DefenderImmune>() &&
-    moveFilter.template hasNoneSelected<tags::IgnoredStatusMove>()) {
+    simulation.hasNone<SimulationTag, tags::IgnoredStatusMove>()) {
     return;
   }
 

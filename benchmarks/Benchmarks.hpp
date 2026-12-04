@@ -7,6 +7,7 @@
 #endif
 
 #include <Catch2/catch_amalgamated.hpp>
+#include <iostream>
 
 #ifdef _MSC_VER
 // In theory, disabling a warning about conversions is a bad idea. That warning, in theory, should also be triggered
@@ -61,37 +62,143 @@ struct Benchmark {
   static inline std::size_t sample = 0U;
   static inline int iteration = 0U;
 
-  static void run(
+ private:
+  static inline std::vector<types::entityIndex> inputCounts;
+  static inline std::vector<std::string> items, moves, abilities, species;
+  static inline dex::Species currentSpecies;
+  static inline dex::Item currentItem;
+  static inline dex::Move currentMove;
+  static inline dex::Ability currentAbility;
+
+  static void runInputCounts(
     const std::string& name, types::entityIndex maxInputs, CreatePokedexFn createPokedex,
     CreateSimulationFn createSimulation, ChooseOptionsFn chooseOptions, AssignInputsFn assignInputs) {
     for (inputCount = 1; inputCount < maxInputs; inputCount *= 2U) {
+      if (!inputCounts.empty() && std::find(inputCounts.begin(), inputCounts.end(), inputCount) == inputCounts.end()) {
+        continue;
+      }
+
       rngState = 1U;
       sample = 0U;
-      DYNAMIC_SECTION(inputCount) {
-        BENCHMARK_ADVANCED(name + " [" + std::to_string(inputCount) + "]")(Catch::Benchmark::Chronometer meter) {
-          sample++;
-          sampleRngState = rngState;
+      BENCHMARK_ADVANCED(name + " [" + std::to_string(inputCount) + "]")(Catch::Benchmark::Chronometer meter) {
+        sample++;
+        sampleRngState = rngState;
 
-          Pokedex pokedex = createPokedex(rngState);
-          std::vector<Simulation> simulations;
-          simulations.reserve(meter.runs());
+        Pokedex pokedex = createPokedex(rngState);
+        std::vector<Simulation> simulations;
+        simulations.reserve(meter.runs());
 
-          types::rngState rngStateAtSimulationCreation = rngState;
-          for (int iteration = 0; iteration < meter.runs(); iteration++) {
-            rngState = rngStateAtSimulationCreation;
-            Simulation& simulation = simulations.emplace_back(createSimulation(rngState, pokedex));
-            chooseOptions(rngState, simulation);
-            assignInputs(rngState, inputCount, simulation, pokedex);
-          }
+        types::rngState rngStateAtSimulationCreation = rngState;
+        for (int iteration = 0; iteration < meter.runs(); iteration++) {
+          rngState = rngStateAtSimulationCreation;
+          Simulation& simulation = simulations.emplace_back(createSimulation(rngState, pokedex));
+          chooseOptions(rngState, simulation);
+          assignInputs(rngState, inputCount, simulation, pokedex);
+        }
 
-          meter.measure([&simulations](int measureIteration) {
-            Benchmark::iteration = measureIteration;
-            simulations[measureIteration].run();
-          });
-        };
-      }
+        meter.measure([&simulations](int measureIteration) {
+          Benchmark::iteration = measureIteration;
+          simulations[measureIteration].run();
+        });
+      };
     }
   }
+
+  template <typename Tag>
+  struct MatchesName {
+    static bool run(const std::string& name) {
+      return Tag::Strings::name() == name || Tag::Strings::smogonId() == name;
+    }
+  };
+
+  template <auto GetSupportedFn, typename Enum>
+  static Enum stringToEnum(const std::string& name, const Pokedex& pokedex) {
+    Enum selection{};
+    for (Enum supportedItem : pokedex.getStaticValue<GetSupportedFn>()) {
+      if (dex::enumToTag<MatchesName>(supportedItem, name)) {
+        selection = supportedItem;
+        break;
+      }
+    }
+    return selection;
+  }
+
+ public:
+  static void run(
+    const std::string& name, types::entityIndex maxInputs, CreatePokedexFn createPokedex,
+    CreateSimulationFn createSimulation, ChooseOptionsFn chooseOptions, AssignInputsFn assignInputs) {
+    if (!forChosenRandomInput()) {
+      runInputCounts(name, maxInputs, createPokedex, createSimulation, chooseOptions, assignInputs);
+      return;
+    }
+
+    std::sort(species.begin(), species.end());
+    std::sort(items.begin(), items.end());
+    std::sort(moves.begin(), moves.end());
+    std::sort(abilities.begin(), abilities.end());
+
+    Pokedex pokedex = createPokedex(rngState);
+    for (const std::string& speciesName : species) {
+      currentSpecies = stringToEnum<Pokedex::supportedSpecies, dex::Species>(speciesName, pokedex);
+      if (currentSpecies == dex::Species::NO_SPECIES) {
+        continue;
+      }
+
+      std::cout << "### [" << speciesName << "]\n";
+      runInputCounts(name + speciesName, maxInputs, createPokedex, createSimulation, chooseOptions, assignInputs);
+    }
+    currentSpecies = dex::Species::NO_SPECIES;
+
+    for (const std::string& itemName : items) {
+      currentItem = stringToEnum<Pokedex::supportedItems, dex::Item>(itemName, pokedex);
+      if (currentItem == dex::Item::NO_ITEM) {
+        continue;
+      }
+
+      std::cout << "### [" << itemName << "]\n";
+      runInputCounts(name + itemName, maxInputs, createPokedex, createSimulation, chooseOptions, assignInputs);
+    }
+    currentItem = dex::Item::NO_ITEM;
+
+    for (const std::string& moveName : moves) {
+      currentMove = stringToEnum<Pokedex::supportedMoves, dex::Move>(moveName, pokedex);
+      if (currentMove == dex::Move::NO_MOVE) {
+        continue;
+      }
+
+      std::cout << "### [" << moveName << "]\n";
+      runInputCounts(name + moveName, maxInputs, createPokedex, createSimulation, chooseOptions, assignInputs);
+    }
+    currentMove = dex::Move::NO_MOVE;
+
+    for (const std::string& abilityName : moves) {
+      currentAbility = stringToEnum<Pokedex::supportedAbilities, dex::Ability>(abilityName, pokedex);
+      if (currentAbility == dex::Ability::NO_ABILITY) {
+        continue;
+      }
+
+      std::cout << "### [" << abilityName << "]\n";
+      runInputCounts(name + abilityName, maxInputs, createPokedex, createSimulation, chooseOptions, assignInputs);
+    }
+    currentAbility = dex::Ability::NO_ABILITY;
+  }
+
+  static Catch::Clara::Parser cliOptions() {
+    return Catch::Clara::Opt(items, "items")["--item"]("List of items to test individually") |
+           Catch::Clara::Opt(moves, "moves")["--move"]("List of moves to test individually") |
+           Catch::Clara::Opt(abilities, "abilities")["--ability"]("List of abilities to test individually") |
+           Catch::Clara::Opt(species, "species")["--species"]("List of species to test individually") |
+           Catch::Clara::Opt(inputCounts, "input counts")["--inputCount"]["--ic"]("Input counts to test");
+  }
+
+  static bool forChosenRandomInput() {
+    return !items.empty() || !moves.empty() || !abilities.empty() || !species.empty();
+  }
+
+  static dex::Species getCurrentSpecies() { return currentSpecies; }
+  static dex::Item getCurrentItem() { return currentItem; }
+  static dex::Move getCurrentMove() { return currentMove; }
+  static dex::Ability getCurrentAbility() { return currentAbility; }
 };
 
 struct CreatePokedex : BenchmarkInputHolder {

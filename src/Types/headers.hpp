@@ -39,6 +39,7 @@
 #include "Event.hpp"
 #include "FixedMemoryVector.hpp"
 #include "Indexes.hpp"
+#include "ListReference.hpp"
 #include "MaxSizedVector.hpp"
 #include "MechanicConstants.hpp"
 #include "Move.hpp"

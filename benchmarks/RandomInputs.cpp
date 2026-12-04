@@ -9,7 +9,7 @@ struct Random {
 
   template <typename T>
   static auto pickFromList(const T& list, types::rngState& rngState) {
-    return list[internal::nextBoundedRandomValue(rngState, (types::rngResult)list.size())];
+    return list.at(internal::nextBoundedRandomValue(rngState, (types::rngResult)list.size()));
   }
 
   template <typename MinMaxStruct>
@@ -48,25 +48,49 @@ struct Random {
     static constexpr bool run() { return hasRequiredSpecies<Ability>::value; }
   };
 
-  static void setAttackingMoves() {
+  static dex::Species pickSpecies(types::rngState& rngState, const Pokedex& pokedex) {
+    dex::Species item = Benchmark::getCurrentSpecies();
+    if (item == dex::Species::NO_SPECIES) {
+      item = pickFromList(pokedex.getStaticValue<Pokedex::supportedSpecies>(), rngState);
+    }
+
+    return item;
+  }
+
+  static dex::Item pickItem(types::rngState& rngState, const Pokedex& pokedex) {
+    dex::Item item = Benchmark::getCurrentItem();
+    if (item == dex::Item::NO_ITEM) {
+      item = pickFromList(pokedex.getStaticValue<Pokedex::supportedItems>(), rngState);
+    }
+
+    return item;
+  }
+
+  static void setAttackingMoves(const Pokedex& pokedex) {
     if (!availableAttackingMoves.empty()) return;
 
-    for (dex::Move move : dex::SUPPORTED_MOVES) {
+    for (dex::Move move : pokedex.getStaticValue<Pokedex::supportedMoves>()) {
       if (dex::enumToTag<IsAttacking>(move)) {
         availableAttackingMoves.push_back(move);
       }
     }
   }
 
-  static std::vector<dex::Move> pickUniqueMoveList(types::rngState& rngState, bool attackingMovesOnly) {
+  static std::vector<dex::Move> pickUniqueMoveList(
+    types::rngState& rngState, const Pokedex& pokedex, bool attackingMovesOnly) {
+    if (Benchmark::getCurrentMove() != dex::Move::NO_MOVE) {
+      return {Benchmark::getCurrentMove()};
+    }
+
     std::vector<dex::Move> movesPicked{Constants::MoveSlots::MAX};
     std::vector<dex::Move> unusedMoves;
     if (attackingMovesOnly) {
-      setAttackingMoves();
+      setAttackingMoves(pokedex);
       unusedMoves.assign(availableAttackingMoves.begin(), availableAttackingMoves.end());
     }
     else {
-      unusedMoves.assign(dex::SUPPORTED_MOVES.begin(), dex::SUPPORTED_MOVES.end());
+      auto supportedMoves = pokedex.getStaticValue<Pokedex::supportedMoves>();
+      unusedMoves.assign(supportedMoves.begin(), supportedMoves.end());
     }
 
     for (std::size_t i = 0; i < movesPicked.size(); i++) {
@@ -80,26 +104,34 @@ struct Random {
     return movesPicked;
   }
 
-  static PokemonCreationInfo createRandomPokemon(types::rngState& rngState, Pokedex& pokedex) {
-    PokemonCreationInfo info;
-    info.species = pickFromList(dex::SUPPORTED_SPECIES, rngState);
-    info.level = pickFromBounds<Constants::PokemonLevel>(rngState);
-    info.item = pickFromList(dex::SUPPORTED_ITEMS, rngState);
+  static dex::Ability pickAbility(types::rngState& rngState, dex::Species& species, const Pokedex& pokedex) {
+    dex::Ability ability = Benchmark::getCurrentAbility();
+    if (ability != dex::Ability::NO_ABILITY) {
+      return ability;
+    }
 
     if (availableAbilities.empty()) {
-      for (dex::Ability ability : dex::SUPPORTED_ABILITIES) {
-        if (!dex::enumToTag<HasRequiredSpecies>(ability)) {
-          availableAbilities.push_back(ability);
+      for (dex::Ability supportedAbility : pokedex.getStaticValue<Pokedex::supportedAbilities>()) {
+        if (!dex::enumToTag<HasRequiredSpecies>(supportedAbility)) {
+          availableAbilities.push_back(supportedAbility);
         }
       }
     }
-    dex::Ability requiredAbility = dex::enumToTag<RequiredAbility>(info.species);
-    if (requiredAbility == dex::Ability::NO_ABILITY) {
-      info.ability = pickFromList(availableAbilities, rngState);
+
+    ability = dex::enumToTag<RequiredAbility>(species);
+    if (ability == dex::Ability::NO_ABILITY) {
+      return pickFromList(availableAbilities, rngState);
     }
-    else {
-      info.ability = requiredAbility;
-    }
+
+    return ability;
+  }
+
+  static PokemonCreationInfo createRandomPokemon(types::rngState& rngState, Pokedex& pokedex) {
+    PokemonCreationInfo info;
+    info.species = pickSpecies(rngState, pokedex);
+    info.level = pickFromBounds<Constants::PokemonLevel>(rngState);
+    info.item = pickItem(rngState, pokedex);
+    info.ability = pickAbility(rngState, info.species, pokedex);
 
     info.gender = (dex::Gender)internal::nextBoundedRandomValue(rngState, dex::TOTAL_GENDER_COUNT);
     info.nature = (dex::Nature)internal::nextBoundedRandomValue(rngState, dex::TOTAL_NATURE_COUNT + 1U);
@@ -118,7 +150,7 @@ struct Random {
     info.ivs.spd = pickFromBounds<Constants::PokemonIv>(rngState);
     info.ivs.spe = pickFromBounds<Constants::PokemonIv>(rngState);
 
-    auto moves = pickUniqueMoveList(rngState, false);
+    auto moves = pickUniqueMoveList(rngState, pokedex, false);
     for (dex::Move move : moves) {
       info.moves.push_back({move});
     }
@@ -250,18 +282,18 @@ struct Random {
     return turnDecision;
   }
 
-  static CalcDamageInputInfo createRandomCalcDamageInput(types::rngState& rngState) {
+  static CalcDamageInputInfo createRandomCalcDamageInput(types::rngState& rngState, const Pokedex& pokedex) {
     CalcDamageInputInfo inputInfo{
       pickFromList(internal::VALID_SLOTS, rngState),
       pickFromList(internal::VALID_SLOTS, rngState),
     };
 
-    inputInfo.moves = pickUniqueMoveList(rngState, true);
+    inputInfo.moves = pickUniqueMoveList(rngState, pokedex, true);
 
     return inputInfo;
   }
 
-  static AnalyzeEffectInputInfo createRandomAnalyzeEffectInput(types::rngState& rngState) {
+  static AnalyzeEffectInputInfo createRandomAnalyzeEffectInput(types::rngState& rngState, const Pokedex& pokedex) {
     AnalyzeEffectInputInfo inputInfo{
       pickFromList(internal::VALID_SLOTS, rngState),
       pickFromList(internal::VALID_SLOTS, rngState),
@@ -280,7 +312,7 @@ struct Random {
       boost,
     }};
 
-    inputInfo.moves = pickUniqueMoveList(rngState, true);
+    inputInfo.moves = pickUniqueMoveList(rngState, pokedex, true);
 
     return inputInfo;
   }
@@ -321,10 +353,10 @@ struct Random {
         return createRandomTurnDecision(rngState, battle, simulation);
       }
       else if constexpr (std::is_same_v<SimulationTag, tags::CalculateDamage>) {
-        return createRandomCalcDamageInput(rngState);
+        return createRandomCalcDamageInput(rngState, simulation.pokedex());
       }
       else {
-        return createRandomAnalyzeEffectInput(rngState);
+        return createRandomAnalyzeEffectInput(rngState, simulation.pokedex());
       }
     }
 
