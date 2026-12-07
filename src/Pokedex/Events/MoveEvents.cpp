@@ -176,7 +176,7 @@ void AllySwitch::Effect::onTryMove(Simulation& simulation) {
     simulation,
     [](Simulation& sim) {
       sim.view<allySwitchOnTryMovePass, Tags<internal::tags::RandomEventCheckPassed>>();
-      sim.removeFromEntities<AllySwitch, internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<AllySwitch, internal::tags::RandomEventCheckFailed>();
       sim.view<internal::setFailedActionMove, Tags<internal::tags::RandomEventCheckFailed>>();
     },
     std::nullopt);
@@ -198,7 +198,7 @@ void KingsShield::Effect::onTryHit(Simulation& simulation) {
 }
 
 void KingsShield::Effect::onResidual(Simulation& simulation) {
-  simulation.removeFromEntities<KingsShield, tags::ActivePokemon>();
+  simulation.eraseFromEntities<KingsShield, tags::ActivePokemon>();
 }
 
 void KnockOff::onBasePower(Simulation& simulation) {
@@ -208,13 +208,13 @@ void KnockOff::onBasePower(Simulation& simulation) {
   internal::checkIfCanRemoveItem(simulation);
   simulation.view<knockOffOnBasePower, Tags<KnockOff>>(modifier);
 
-  simulation.removeFromEntities<tags::CanRemoveItem>();
+  simulation.eraseFromEntities<tags::CanRemoveItem>();
 }
 
 void KnockOff::onAfterHit(Simulation& simulation) {
   simulation.view<knockOffOnAfterHitCheckRemovableItem, Tags<KnockOff, tags::CurrentMoveHit>>();
   internal::tryRemoveItem(simulation);
-  simulation.removeFromEntities<tags::CanRemoveItem>();
+  simulation.eraseFromEntities<tags::CanRemoveItem>();
 }
 
 void Reflect::Effect::onStart(Simulation& simulation) {
@@ -244,12 +244,12 @@ void SpiritShackle::targetSecondaryEffect::onHit(Simulation& simulation) {
 
   internal::tryTrap(simulation);
 
-  simulation.removeFromEntities<internal::tags::TryTrap>();
+  simulation.eraseFromEntities<internal::tags::TryTrap>();
 }
 
 void Transform::targetPrimaryEffect::onHit(Simulation& simulation) {
   simulation.view<transformOnHit, Tags<Transform, tags::CurrentMoveHit>>(simulation.pokedex());
   internal::runStartAbilityEvent(simulation);
-  simulation.removeFromEntities<internal::tags::StartAbility>();
+  simulation.eraseFromEntities<internal::tags::StartAbility>();
 }
 }  // namespace pokesim::dex

@@ -95,7 +95,7 @@ void cloneFromDamageRolls(Simulation& simulation, DamageRollKind damageRollKind)
     updateProbabilities,
     forRequiredDamageRolls);
 
-  simulation.removeFromEntities<DamageRolls, pokesim::internal::tags::CloneFromDamageRolls>();
+  simulation.eraseFromEntities<DamageRolls, pokesim::internal::tags::CloneFromDamageRolls>();
   moveFilter.clearSelectionTags();
 }
 

@@ -2,6 +2,7 @@
 
 #include <Battle/Helpers/InternalHelpers.hpp>
 #include <Components/CalcDamage/Aliases.hpp>
+#include <Components/EntityHolders/Battle.hpp>
 #include <Components/Names/MoveNames.hpp>
 #include <Components/Tags/Current.hpp>
 #include <Components/Tags/SimulationTags.hpp>
@@ -19,8 +20,9 @@ void InputSetup::setup(
   types::entity battleEntity, types::entity sourceEntity, types::entity targetEntity, dex::Move move) {
   types::registry& registry = *handle.registry();
 
-  setupActionMoveBuild(registry, battleEntity, sourceEntity, targetEntity, entity(), move, true);
+  setupActionMoveBuild(registry, sourceEntity, targetEntity, entity(), move, true);
 
+  handle.emplace<Battle>(battleEntity);
   handle.emplace<MoveName>(move);
   handle.emplace<pokesim::tags::CurrentMoveHit>();
   handle.emplace<pokesim::tags::CalculateDamage>();

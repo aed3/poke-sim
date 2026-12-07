@@ -66,8 +66,8 @@ void emplaceTagFromEnum(Type type, types::handle handle);
 void emplaceTagFromEnum(Type type, types::registry& registry, types::entity entity);
 
 // Removes a type's tag to a handle
-void removeTagFromEnum(Type type, types::handle handle);
-void removeTagFromEnum(Type type, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Type type, types::handle handle);
+void eraseTagFromEnum(Type type, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the type's tag
 bool hasTag(Type type, types::handle handle);

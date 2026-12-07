@@ -202,12 +202,11 @@ types::moveSlotIndex moveToMoveSlot(const MoveSlots& moveSlots, dex::Move move) 
 
 namespace internal {
 void setupActionMoveBuild(
-  types::registry& registry, types::entity battleEntity, types::entity sourceEntity, types::entity targetEntity,
-  types::entity actionMoveEntity, dex::Move move, bool useExtended) {
+  types::registry& registry, types::entity sourceEntity, types::entity targetEntity, types::entity actionMoveEntity,
+  dex::Move move, bool useExtended) {
   types::handle actionMoveHandle{registry, actionMoveEntity};
 
   dex::emplaceTagFromEnum(move, actionMoveHandle);
-  actionMoveHandle.emplace<Battle>(battleEntity);
   actionMoveHandle.emplace<CurrentActionSource>(sourceEntity);
   actionMoveHandle.emplace<CurrentActionTarget>(targetEntity);
   actionMoveHandle.emplace<pokesim::internal::tags::BuildActionMove>();

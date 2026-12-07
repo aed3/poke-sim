@@ -151,7 +151,7 @@ class Simulation {
       sizeof...(ExcludeComponents) == 1 && !std::conjunction_v<std::is_same<Component, ExcludeComponents>...>) {
       auto view = registry.view<ViewComponents...>();
       registry.insert<Component>(view.begin(), view.end(), args...);
-      (removeFromEntities<Component, ViewComponents..., ExcludeComponents>(), ...);
+      (eraseFromEntities<Component, ViewComponents..., ExcludeComponents>(), ...);
     }
     else {
       auto view = registry.view<ViewComponents...>(exclude);
@@ -160,13 +160,13 @@ class Simulation {
   }
 
   template <typename Component, typename... ViewComponents, typename... ExcludeComponents>
-  void removeFromEntities(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
+  void eraseFromEntities(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
     if constexpr (sizeof...(ViewComponents) == 0 && sizeof...(ExcludeComponents) == 0) {
       registry.clear<Component>();
     }
     else {
       auto view = registry.view<Component, ViewComponents...>(exclude);
-      registry.remove<Component>(view.begin(), view.end());
+      registry.erase<Component>(view.begin(), view.end());
     }
   }
 };

@@ -82,6 +82,7 @@ class fixedMemoryVector : private std::array<Type, Size> {
   }
 
   void push_back(const Type& value) {
+    POKESIM_REQUIRE(used < max_size(), "Setting value that would be out of bounds.");
     base::at(used) = value;
     used++;
   }
@@ -115,6 +116,7 @@ class fixedMemoryVector : private std::array<Type, Size> {
 
   template <class... Args>
   Type& emplace_back(const Args&... args) {
+    POKESIM_REQUIRE(used < max_size(), "Setting value that would be out of bounds.");
     Type& newValue = base::at(used) = {args...};
     used++;
     return newValue;

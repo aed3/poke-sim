@@ -186,17 +186,17 @@ void placeChanceFromStack(types::handle battleHandle, Stack& stack) {
 
   stack.val.pop_back();
   if (stack.val.empty()) {
-    battleHandle.remove<Stack>();
+    battleHandle.erase<Stack>();
   }
 }
 
 void clearRandomChanceResult(Simulation& simulation) {
-  simulation.removeFromEntities<tags::RandomEventA>();
-  simulation.removeFromEntities<tags::RandomEventB>();
-  simulation.removeFromEntities<tags::RandomEventC>();
-  simulation.removeFromEntities<tags::RandomEventD>();
-  simulation.removeFromEntities<tags::RandomEventE>();
-  simulation.removeFromEntities<RandomEventIndex>();
+  simulation.eraseFromEntities<tags::RandomEventA>();
+  simulation.eraseFromEntities<tags::RandomEventB>();
+  simulation.eraseFromEntities<tags::RandomEventC>();
+  simulation.eraseFromEntities<tags::RandomEventD>();
+  simulation.eraseFromEntities<tags::RandomEventE>();
+  simulation.eraseFromEntities<RandomEventIndex>();
 }
 
 template <

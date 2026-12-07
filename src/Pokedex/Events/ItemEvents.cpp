@@ -287,7 +287,7 @@ struct MirrorHerbOnAfterFoeBoost {
 void mirrorHerbTryUse(Simulation& simulation) {
   simulation.addToEntities<tags::CanUseItem, MirrorHerb::Effect>();
   internal::tryUseItem(simulation);
-  simulation.removeFromEntities<MirrorHerb::Effect>();
+  simulation.eraseFromEntities<MirrorHerb::Effect>();
 }
 
 void mirrorHerbSetOrderEvent(types::handle handle, Battle battle, const MirrorHerb::Effect&) {
@@ -453,7 +453,7 @@ void FocusSash::onAfterModifyDamage(Simulation& simulation) {
 
   Simulation::forEachSimulationTag<FocusSashOnAfterModifyDamage>(simulation, hpToKeep);
 
-  simulation.removeFromEntities<tags::CanUseItem>();
+  simulation.eraseFromEntities<tags::CanUseItem>();
 }
 
 void FocusSash::onDamage(Simulation& simulation) {
@@ -488,12 +488,12 @@ void LumBerry::onAfterSetStatus(Simulation& simulation) {
 
 void LumBerry::onEat(Simulation& simulation) {
   simulation.view<internal::clearStatus, Tags<tags::CanEatItem, LumBerry>>();
-  // simulation.removeFromEntities<Confusion::Effect, tags::CanEatItem, LumBerry>();
+  // simulation.eraseFromEntities<Confusion::Effect, tags::CanEatItem, LumBerry>();
 }
 
 void LumBerry::onUpdate(Simulation& simulation) {
   simulation.addToEntities<tags::CanEatItem, tags::HasStatus, LumBerry, internal::tags::RunUpdate>();
-  // simulation.removeFromEntities<tags::CanEatItem, Confusion::Effect, LumBerry, internal::tags::RunUpdate>();
+  // simulation.eraseFromEntities<tags::CanEatItem, Confusion::Effect, LumBerry, internal::tags::RunUpdate>();
   internal::tryEatItem(simulation);
 }
 
@@ -557,14 +557,14 @@ void MirrorHerb::Effect::onUse(Simulation& simulation) {
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
     simulation.view<mirrorHerbOnUseSingles, Tags<tags::CanUseItem>>();
     internal::runEffectLoop(simulation, internal::tryBoost);
-    simulation.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
+    simulation.eraseFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
   }
   else {
     simulation.view<mirrorHerbSetOrderEvent, Tags<tags::CanUseItem>>();
     pokesim::internal::simulate_turn::runOrderedEvent(simulation, [](Simulation& sim) {
       sim.view<mirrorHerbOnUseDoubles>();
       internal::runEffectLoop(sim, internal::tryBoost);
-      sim.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
+      sim.eraseFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
     });
   }
 }

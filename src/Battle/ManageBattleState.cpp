@@ -77,7 +77,7 @@ bool removeFailedMoveFromSource(types::registry& registry, types::entity moveEnt
   moves->val.unordered_remove(moveEntity);
 
   if (moves->val.empty()) {
-    registry.remove<pokesim::tags::CurrentActionSource, CurrentActionMovesAsSource>(source);
+    registry.erase<pokesim::tags::CurrentActionSource, CurrentActionMovesAsSource>(source);
     registry.emplace<pokesim::tags::FailedCurrentActionSource>(source);
     return true;
   }
@@ -90,7 +90,7 @@ void removeFailedMoveFromTarget(types::registry& registry, types::entity target)
     "This function is only meant for simulate turn and the "
     "non-extended version of target moves.");
 
-  registry.remove<pokesim::tags::CurrentActionTarget, CurrentActionMovesAsTarget>(target);
+  registry.erase<pokesim::tags::CurrentActionTarget, CurrentActionMovesAsTarget>(target);
   registry.emplace<pokesim::tags::FailedCurrentActionTarget>(target);
 }
 
@@ -127,7 +127,7 @@ void clearEffectComponents(types::registry& registry, const View& view) {
 
 template <typename View>
 void clearActionMoveComponents(types::registry& registry, const View& view) {
-  clearEffectComponents<pokesim::tags::SimulateTurn, Battle, TypeName>(registry, view);
+  clearEffectComponents<pokesim::tags::SimulateTurn, TypeName>(registry, view);
 }
 
 template <typename MoveTag>
@@ -168,7 +168,7 @@ void setNextInEffectStack(types::handle handle, EffectStack& effectStack) {
 
   effectStack.val.pop_back();
   if (effectStack.val.empty()) {
-    handle.remove<EffectStack>();
+    handle.erase<EffectStack>();
   }
 }
 }  // namespace
@@ -262,7 +262,7 @@ void setCurrentActionMoveTarget(
     action.targets.push_back(targetEntity);
   }
   else {
-    registry.remove<pokesim::tags::CurrentActionSource>(action.source);
+    registry.erase<pokesim::tags::CurrentActionSource>(action.source);
   }
 }
 
@@ -275,17 +275,13 @@ void setFailedActionMove(
   bool removedAllMoves = removeFailedMoveFromSource(registry, moveHandle.entity(), source.val);
   removeFailedMoveFromTarget(registry, target.val);
 
-  moveHandle.remove<
-    pokesim::tags::CurrentActionMove,
-    pokesim::tags::CurrentMoveHit,
-    CurrentActionSource,
-    CurrentActionTarget>();
+  moveHandle.remove<pokesim::tags::CurrentMoveHit>();
+  moveHandle.erase<pokesim::tags::CurrentActionMove, CurrentActionSource, CurrentActionTarget>();
   moveHandle.emplace<pokesim::tags::FailedCurrentActionMove>();
   moveHandle.emplace<FailedCurrentActionSource>(source.val);
   moveHandle.emplace<FailedCurrentActionTarget>(target.val);
 
   if (removedAllMoves) {
-    registry.remove<CurrentActionTarget>(battle.val);
     registry.emplace<FailedCurrentActionSource>(battle.val, source.val);
     registry.emplace<FailedCurrentActionTarget>(battle.val, target.val);
   }
@@ -340,8 +336,7 @@ void clearMoveAction(Simulation& simulation) {
   clearActionMoveComponents(registry, failedActionMoves);
   registry.clear<pokesim::tags::CurrentActionMove, pokesim::tags::FailedCurrentActionMove>();
 
-  auto battles = registry.view<pokesim::tags::Battle>();
-  registry.remove<MoveName>(battles.begin(), battles.end());
+  simulation.eraseFromEntities<MoveName, pokesim::tags::Battle>();
 }
 
 void clearSwitchAction(Simulation& simulation) {
@@ -354,6 +349,9 @@ void trySetTerrainFromEffect(Simulation&) {}
 void trySetPseudoWeatherFromEffect(Simulation&) {}
 
 void runEffect(Simulation& simulation) {
+  if (simulation.hasNone<CurrentEffectSource>()) {
+    return;
+  }
   tryBoost(simulation);
   trySetStatus(simulation);
   setVolatile(simulation);
@@ -427,7 +425,7 @@ void removeFromActiveWithUpdateEvents(types::handle pokemonHandle, Battle battle
 
   activeWithUpdateEvents->val.unordered_remove(pokemonHandle.entity());
   if (activeWithUpdateEvents->val.empty()) {
-    registry.remove<ActiveWithUpdateEvents>(battle.val);
+    registry.erase<ActiveWithUpdateEvents>(battle.val);
   }
 }
 

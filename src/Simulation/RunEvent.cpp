@@ -83,7 +83,7 @@ void runModifyAccuracyEvent(Simulation& simulation) {
   dex::BrightPowder::onModifyAccuracy(simulation);
 
   simulation.view<applyEventModifier<Accuracy>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifyCritBoostEvent(Simulation&) {}
@@ -97,7 +97,7 @@ void runBasePowerEvent(Simulation& simulation) {
   dex::KnockOff::onBasePower(simulation);
 
   simulation.view<applyBasePowerEventModifier>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifyDamageEvent(Simulation& simulation) {
@@ -113,7 +113,7 @@ void runAfterModifyDamageEvent(Simulation& simulation) {
 void runDamageEvent(Simulation& simulation) {
   dex::FocusSash::onDamage(simulation);
 
-  simulation.removeFromEntities<calc_damage::tags::RanAfterModifyDamage>();
+  simulation.eraseFromEntities<calc_damage::tags::RanAfterModifyDamage>();
 }
 
 void runDamagingHitEvent(Simulation& simulation) {
@@ -205,11 +205,11 @@ void runResetDisabledMove(Simulation& simulation) {
 
 void runResetTrappedPokemon(Simulation& simulation) {
   simulation.addToEntities<tags::ResetTrappedPokemon, tags::ActiveAtTurnEnd, dex::Trapped>();
-  simulation.removeFromEntities<dex::Trapped, tags::ActiveAtTurnEnd>();
+  simulation.eraseFromEntities<dex::Trapped, tags::ActiveAtTurnEnd>();
 
   dex::Trapped::onResetTrappedPokemon(simulation);
 
-  simulation.removeFromEntities<tags::ResetTrappedPokemon>();
+  simulation.eraseFromEntities<tags::ResetTrappedPokemon>();
 }
 
 void runImmunity(Simulation& simulation) {
@@ -230,7 +230,7 @@ void runModifySpa(Simulation& simulation) {
   dex::Plus::onModifySpA(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpa>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifySpd(Simulation& simulation) {
@@ -239,7 +239,7 @@ void runModifySpd(Simulation& simulation) {
   dex::AssaultVest::onModifySpd(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpd>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifySpe(Simulation& simulation) {
@@ -249,7 +249,7 @@ void runModifySpe(Simulation& simulation) {
   dex::QuickPowder::onModifySpe(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpe>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 
   dex::Paralysis::onModifySpe(simulation);
 }

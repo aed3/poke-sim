@@ -460,7 +460,7 @@ struct BuildMove {
 
     if constexpr (forPokedex) {
       setPokedexTargetData(setup, gameMechanic);
-      registry.remove<Move>(list.begin(), list.end());
+      registry.erase<Move>(list.begin(), list.end());
     }
     else {
       setActionTargetData(setup, gameMechanic);

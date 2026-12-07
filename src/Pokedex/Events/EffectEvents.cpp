@@ -37,7 +37,7 @@ void damageByHpDivisor(types::handle handle, stat::Hp hp, types::stat hpDivisor)
 
 void failCurrentHitMove(Simulation& simulation) {
   simulation.view<internal::setFailedActionMove, Tags<tags::FailedCurrentMoveHit>>();
-  simulation.removeFromEntities<tags::FailedCurrentMoveHit>();
+  simulation.eraseFromEntities<tags::FailedCurrentMoveHit>();
 }
 
 void badPoisonOnResidual(types::handle handle, stat::Hp hp, BadPoison::Effect& badPoison) {
@@ -79,7 +79,7 @@ void failedOnBeforeMove(types::registry& registry, const CurrentActionMovesAsSou
 
 template <typename... Tags>
 void choiceLockRemove(Simulation& simulation) {
-  simulation.removeFromEntities<ChoiceLock, Tags...>(entt::exclude<item::tags::Choice>);
+  simulation.eraseFromEntities<ChoiceLock, Tags...>(entt::exclude<item::tags::Choice>);
 }
 
 void choiceLockOnDisableMove(types::handle handle, const ChoiceLock& choiceLocked, const MoveSlots& moveSlots) {
@@ -115,7 +115,7 @@ void stallOnTryMovePass(types::registry& registry, CurrentActionSource source) {
 void trapperOnSwitchOut(types::handle handle, Trapper trapper, Battle battle) {
   types::entity source = handle.registry()->get<CurrentAction>(battle.val).source;
   if (source == trapper.val) {
-    handle.remove<Trapper, Trapped>();
+    handle.erase<Trapper, Trapped>();
   }
 }
 }  // namespace
@@ -187,7 +187,7 @@ void Flinch::onBeforeMove(Simulation& simulation) {
 }
 
 void Flinch::onResidual(Simulation& simulation) {
-  simulation.removeFromEntities<Flinch, tags::ActivePokemon>();
+  simulation.eraseFromEntities<Flinch, tags::ActivePokemon>();
 }
 
 void Stall::onTryMove(Simulation& simulation) {
@@ -199,7 +199,7 @@ void Stall::onTryMove(Simulation& simulation) {
     simulation,
     [](Simulation& sim) {
       sim.view<stallOnTryMovePass, Tags<internal::tags::RandomEventCheckPassed>>();
-      sim.removeFromEntities<Stall, internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<Stall, internal::tags::RandomEventCheckFailed>();
       sim.view<internal::setFailedActionMove, Tags<internal::tags::RandomEventCheckFailed>>();
     },
     std::nullopt);

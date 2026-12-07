@@ -140,7 +140,7 @@ TEST_CASE(
 
     idealProbability *= succeedProbability;
     keptBattle = stallPassed.battle;
-    registry.remove<tags::SimulateTurn>(stallFailed.battle);
+    registry.erase<tags::SimulateTurn>(stallFailed.battle);
   }
 
   test.applyDecision(keptBattle, test.turnDecision(dex::Move::SPLASH, dex::Move::SPLASH));

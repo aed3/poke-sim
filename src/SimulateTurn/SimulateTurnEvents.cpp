@@ -26,7 +26,7 @@ void setRunUpdate(
 void nextEventTarget(types::handle handle, EventTargetQueue& eventTargetQueue) {
   eventTargetQueue.val.pop_front();
   if (eventTargetQueue.val.empty()) {
-    handle.remove<EventTargetQueue>();
+    handle.erase<EventTargetQueue>();
   }
 }
 }  // namespace
@@ -43,7 +43,7 @@ void runActiveUpdateEvents(Simulation& simulation) {
   for (types::activePokemonIndex index = 0U; index < totalPossibleActive; index++) {
     battleFilter.view<setRunUpdate>(index);
     runUpdate(simulation);
-    simulation.removeFromEntities<pokesim::internal::tags::RunUpdate>();
+    simulation.eraseFromEntities<pokesim::internal::tags::RunUpdate>();
   }
 }
 

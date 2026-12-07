@@ -60,18 +60,18 @@ struct RemoveItem {
   struct hasEffect<T, std::void_t<decltype(T::Effect::name)>> : std::true_type {};
 
   static void run(Simulation& simulation) {
-    simulation.removeFromEntities<ItemTag, SelectionTag>();
+    simulation.eraseFromEntities<ItemTag, SelectionTag>();
     if constexpr (hasEffect<ItemTag>::value) {
-      simulation.removeFromEntities<typename ItemTag::Effect, SelectionTag>();
+      simulation.eraseFromEntities<typename ItemTag::Effect, SelectionTag>();
     }
   }
 };
 
 template <typename Tag>
-struct RemoveIfHas {
+struct EraseIfHas {
   static bool run(types::handle handle) {
     if (handle.all_of<Tag>()) {
-      handle.remove<Tag>();
+      handle.erase<Tag>();
       return true;
     }
     return false;
@@ -83,8 +83,9 @@ void removeItemComponents(Simulation& simulation) {
   dex::forEachItem<RemoveItem, SelectionTag>(simulation.pokedex(), simulation);
   simulation.view<checkIfRemoveFromActiveWithUpdateEvents, Tags<SelectionTag>>();
   auto view = simulation.registry.view<SelectionTag>();
-  simulation.registry.remove<pokesim::tags::HasItem, item::tags::Choice, item::tags::Berry>(view.begin(), view.end());
-  simulation.removeFromEntities<SelectionTag>();
+  simulation.registry.erase<pokesim::tags::HasItem>(view.begin(), view.end());
+  simulation.registry.remove<item::tags::Choice, item::tags::Berry>(view.begin(), view.end());
+  simulation.eraseFromEntities<SelectionTag>();
 }
 
 void resetEffectiveAtk(stat::Atk atk, stat::EffectiveAtk& effectiveAtk) {
@@ -123,7 +124,7 @@ void boostStat(types::registry& registry, CurrentEffectTarget target, BoostType&
     }
   }
   if (currentBoost.val == Constants::PokemonStatBoost::DEFAULT) {
-    registry.remove<BoostType>(target.val);
+    registry.erase<BoostType>(target.val);
   }
 }
 
@@ -149,14 +150,14 @@ template <typename StatusType>
 struct CheckIfStatusIsSettable {
   static void run(Simulation& simulation) {
     simulation.addToEntities<pokesim::tags::EffectCanSetStatus, StatusType, CurrentEffectSource, CurrentEffectTarget>();
-    simulation.view<checkIfTargetHasStatus, Tags<StatusType>>();
-    simulation.view<checkTypeStatusImmunity, Tags<StatusType>>(simulation.pokedex());
+    simulation.view<checkIfTargetHasStatus, Tags<StatusType, pokesim::tags::EffectCanSetStatus>>();
+    simulation.view<checkTypeStatusImmunity, Tags<StatusType, pokesim::tags::EffectCanSetStatus>>(simulation.pokedex());
     runStatusImmunityEvent<StatusType>(simulation);
   }
 
   static void checkIfTargetHasStatus(types::handle handle, CurrentEffectTarget target) {
     if (handle.registry()->all_of<pokesim::tags::HasStatus>(target.val)) {
-      handle.remove<pokesim::tags::EffectCanSetStatus>();
+      handle.erase<pokesim::tags::EffectCanSetStatus>();
     }
   }
 
@@ -164,7 +165,7 @@ struct CheckIfStatusIsSettable {
     SpeciesTypes types = handle.registry()->get<SpeciesTypes>(target.val);
     for (dex::Type type : types.val) {
       if (pokedex.getStaticValue<StatusType::isTypeImmune>(type)) {
-        handle.remove<pokesim::tags::EffectCanSetStatus>();
+        handle.erase<pokesim::tags::EffectCanSetStatus>();
         return;
       }
     }
@@ -172,9 +173,9 @@ struct CheckIfStatusIsSettable {
 };
 
 template <typename StatusType>
-struct RemoveNotSettableStatus {
+struct EraseNotSettableStatus {
   static void run(Simulation& simulation) {
-    simulation.removeFromEntities<StatusType, CurrentEffectSource, CurrentEffectTarget>(
+    simulation.eraseFromEntities<StatusType, CurrentEffectSource, CurrentEffectTarget>(
       entt::exclude<pokesim::tags::EffectCanSetStatus>);
   }
 };
@@ -211,10 +212,10 @@ void setAllUpdateStats(types::handle handle) {
   handle.emplace<pokesim::tags::SpeStatUpdateRequired>();
 }
 
-void changeForFormChange(types::handle handle, dex::Species newSpecies, const Pokedex& pokedex) {
-  auto [sourceSpecies, sourceTypes, level, evs, ivs, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
-    handle.get<SpeciesName, SpeciesTypes, Level, Evs, Ivs, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
-
+void changeForFormChange(
+  types::handle handle, dex::Species newSpecies, SpeciesName& sourceSpecies, SpeciesTypes& sourceTypes, Level level,
+  Evs evs, Ivs ivs, stat::Atk& sourceAtk, stat::Def& sourceDef, stat::Spa& sourceSpa, stat::Spd& sourceSpd,
+  stat::Spe& sourceSpe, const Pokedex& pokedex) {
   auto [baseStats, newTypes] = pokedex.getSpeciesData<BaseStats, SpeciesTypes>(newSpecies);
   sourceSpecies.val = newSpecies;
   sourceTypes = newTypes;
@@ -261,9 +262,24 @@ struct SetVolatileCondition {
 };
 
 void revertTemporaryFormChange(
-  types::handle handle, TemporaryFormChangedFrom temporaryFormChangedFrom, const Pokedex& pokedex) {
-  changeForFormChange(handle, temporaryFormChangedFrom.val, pokedex);
-  handle.remove<TemporaryFormChangedFrom>();
+  types::handle handle, TemporaryFormChangedFrom temporaryFormChangedFrom, SpeciesName& sourceSpecies,
+  SpeciesTypes& sourceTypes, Level level, Evs evs, Ivs ivs, stat::Atk& sourceAtk, stat::Def& sourceDef,
+  stat::Spa& sourceSpa, stat::Spd& sourceSpd, stat::Spe& sourceSpe, const Pokedex& pokedex) {
+  changeForFormChange(
+    handle,
+    temporaryFormChangedFrom.val,
+    sourceSpecies,
+    sourceTypes,
+    level,
+    evs,
+    ivs,
+    sourceAtk,
+    sourceDef,
+    sourceSpa,
+    sourceSpd,
+    sourceSpe,
+    pokedex);
+  handle.erase<TemporaryFormChangedFrom>();
 }
 
 void revertTransform(
@@ -273,7 +289,7 @@ void revertTransform(
   species.val = transformedFrom.species;
   moves.val = transformedFrom.moves;
 
-  pokedex.forEachLoadedAbility([&handle](dex::Ability ability) { dex::enumToTag<RemoveIfHas>(ability, handle); });
+  pokedex.forEachLoadedAbility([&handle](dex::Ability ability) { dex::enumToTag<EraseIfHas>(ability, handle); });
   dex::emplaceTagFromEnum(transformedFrom.ability, handle);
 
   types = pokedex.getSpeciesData<SpeciesTypes>(species.val);
@@ -361,7 +377,7 @@ void checkIfCanRemoveItem(Simulation& simulation) {
 void removeItem(Simulation& simulation) {
   simulation.addToEntities<tags::RemoveItem, pokesim::tags::CanRemoveItem>();
   runRemoveItemEvent(simulation);
-  simulation.removeFromEntities<tags::RemoveItem>();
+  simulation.eraseFromEntities<tags::RemoveItem>();
 
   removeItemComponents<pokesim::tags::CanRemoveItem>(simulation);
 }
@@ -376,7 +392,10 @@ void checkIfCanSetStatus(Simulation& simulation) {
 }
 
 void setStatus(Simulation& simulation) {
-  dex::forEachStatus<RemoveNotSettableStatus>(simulation);
+  if (simulation.hasNone<pokesim::tags::EffectCanSetStatus>()) {
+    return;
+  }
+  dex::forEachStatus<EraseNotSettableStatus>(simulation);
   dex::forEachStatus<SetEffectTargetStatus>(simulation);
 
   runStartSleep(simulation);
@@ -384,7 +403,7 @@ void setStatus(Simulation& simulation) {
   runStartFreeze(simulation);
 
   runAfterSetStatusEvent(simulation);
-  simulation.removeFromEntities<pokesim::tags::EffectCanSetStatus>();
+  simulation.eraseFromEntities<pokesim::tags::EffectCanSetStatus>();
 }
 
 void trySetStatus(Simulation& simulation) {
@@ -393,15 +412,9 @@ void trySetStatus(Simulation& simulation) {
 }
 
 void clearStatus(types::handle pokemonHandle) {
-  pokemonHandle.remove<
-    pokesim::tags::HasStatus,
-    dex::BadPoison,
-    dex::BadPoison::Effect,
-    dex::Burn,
-    dex::Freeze,
-    dex::Paralysis,
-    dex::Poison,
-    dex::Sleep>();
+  pokemonHandle.erase<pokesim::tags::HasStatus>();
+  pokemonHandle
+    .remove<dex::BadPoison, dex::BadPoison::Effect, dex::Burn, dex::Freeze, dex::Paralysis, dex::Poison, dex::Sleep>();
 }
 
 void setVolatile(Simulation& simulation) {
@@ -492,7 +505,22 @@ void trap(types::handle handle, SpeciesTypes types, const Pokedex& pokedex) {
 
 void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species newSpecies, const Pokedex& pokedex) {
   (void)handle.get_or_emplace<TemporaryFormChangedFrom>(species.val);
-  changeForFormChange(handle, newSpecies, pokedex);
+  auto [sourceSpecies, sourceTypes, level, evs, ivs, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
+    handle.get<SpeciesName, SpeciesTypes, Level, Evs, Ivs, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+  changeForFormChange(
+    handle,
+    newSpecies,
+    sourceSpecies,
+    sourceTypes,
+    level,
+    evs,
+    ivs,
+    sourceAtk,
+    sourceDef,
+    sourceSpa,
+    sourceSpd,
+    sourceSpe,
+    pokedex);
 }
 
 void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex) {
@@ -512,7 +540,7 @@ void transformInto(types::handle transformerHandle, types::entity transformingIn
   dex::Ability targetAbility = dex::Ability::NO_ABILITY;
   pokedex.forEachLoadedAbility(
     [&transformerHandle, &transformingIntoHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
-      if (dex::enumToTag<RemoveIfHas>(ability, transformerHandle)) {
+      if (dex::enumToTag<EraseIfHas>(ability, transformerHandle)) {
         sourceAbility = ability;
       }
       if (dex::hasTag(ability, transformingIntoHandle)) {

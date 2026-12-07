@@ -18,8 +18,8 @@ struct EmplaceTag {
 };
 
 template <typename Tag>
-struct RemoveTag {
-  static void run(types::registry& registry, types::entity entity) { registry.remove<Tag>(entity); }
+struct EraseTag {
+  static void run(types::registry& registry, types::entity entity) { registry.erase<Tag>(entity); }
 };
 
 template <typename Tag>
@@ -38,13 +38,13 @@ void callEmplace(EnumType enumValue, types::handle handle) {
 }
 
 template <typename EnumType>
-void callRemove(EnumType enumValue, types::registry& registry, types::entity entity) {
-  enumToTag<RemoveTag>(enumValue, registry, entity);
+void callErase(EnumType enumValue, types::registry& registry, types::entity entity) {
+  enumToTag<EraseTag>(enumValue, registry, entity);
 }
 
 template <typename EnumType>
-void callRemove(EnumType enumValue, types::handle handle) {
-  callRemove(enumValue, *handle.registry(), handle.entity());
+void callErase(EnumType enumValue, types::handle handle) {
+  callErase(enumValue, *handle.registry(), handle.entity());
 }
 
 template <typename EnumType>
@@ -83,29 +83,29 @@ void emplaceTagFromEnum(Status status, types::registry& registry, types::entity 
 void emplaceTagFromEnum(Type type, types::registry& registry, types::entity entity) { callEmplace(type, registry, entity); }
 void emplaceTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callEmplace(volatileCondition, registry, entity); }
 
-void removeTagFromEnum(Ability ability, types::handle handle) { callRemove(ability, handle); }
-void removeTagFromEnum(AbilityProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Item item, types::handle handle) { callRemove(item, handle); }
-void removeTagFromEnum(ItemProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Move move, types::handle handle) { callRemove(move, handle); }
-void removeTagFromEnum(MoveProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Nature nature, types::handle handle) { callRemove(nature, handle); }
-void removeTagFromEnum(SideCondition sideCondition, types::handle handle) { callRemove(sideCondition, handle); }
-void removeTagFromEnum(Status status, types::handle handle) { callRemove(status, handle); }
-void removeTagFromEnum(Type type, types::handle handle) { callRemove(type, handle); }
-void removeTagFromEnum(Volatile volatileCondition, types::handle handle) { callRemove(volatileCondition, handle); }
+void eraseTagFromEnum(Ability ability, types::handle handle) { callErase(ability, handle); }
+void eraseTagFromEnum(AbilityProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Item item, types::handle handle) { callErase(item, handle); }
+void eraseTagFromEnum(ItemProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Move move, types::handle handle) { callErase(move, handle); }
+void eraseTagFromEnum(MoveProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Nature nature, types::handle handle) { callErase(nature, handle); }
+void eraseTagFromEnum(SideCondition sideCondition, types::handle handle) { callErase(sideCondition, handle); }
+void eraseTagFromEnum(Status status, types::handle handle) { callErase(status, handle); }
+void eraseTagFromEnum(Type type, types::handle handle) { callErase(type, handle); }
+void eraseTagFromEnum(Volatile volatileCondition, types::handle handle) { callErase(volatileCondition, handle); }
 
-void removeTagFromEnum(Ability ability, types::registry& registry, types::entity entity) { callRemove(ability, registry, entity); }
-void removeTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Item item, types::registry& registry, types::entity entity) { callRemove(item, registry, entity); }
-void removeTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Move move, types::registry& registry, types::entity entity) { callRemove(move, registry, entity); }
-void removeTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Nature nature, types::registry& registry, types::entity entity) { callRemove(nature, registry, entity); }
-void removeTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity) { callRemove(sideCondition, registry, entity); }
-void removeTagFromEnum(Status status, types::registry& registry, types::entity entity) { callRemove(status, registry, entity); }
-void removeTagFromEnum(Type type, types::registry& registry, types::entity entity) { callRemove(type, registry, entity); }
-void removeTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callRemove(volatileCondition, registry, entity); }
+void eraseTagFromEnum(Ability ability, types::registry& registry, types::entity entity) { callErase(ability, registry, entity); }
+void eraseTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Item item, types::registry& registry, types::entity entity) { callErase(item, registry, entity); }
+void eraseTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Move move, types::registry& registry, types::entity entity) { callErase(move, registry, entity); }
+void eraseTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Nature nature, types::registry& registry, types::entity entity) { callErase(nature, registry, entity); }
+void eraseTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity) { callErase(sideCondition, registry, entity); }
+void eraseTagFromEnum(Status status, types::registry& registry, types::entity entity) { callErase(status, registry, entity); }
+void eraseTagFromEnum(Type type, types::registry& registry, types::entity entity) { callErase(type, registry, entity); }
+void eraseTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callErase(volatileCondition, registry, entity); }
 
 bool hasTag(Ability ability, types::handle handle) { return callHasTag(ability, handle); }
 bool hasTag(Item item, types::handle handle) { return callHasTag(item, handle); }

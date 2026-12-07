@@ -45,13 +45,14 @@ void deductMoveHitCount(types::handle handle, HitCount& hitCount) {
   POKESIM_REQUIRE(hitCount.val > 0U, "A hit count shouldn't be decremented if it's already 0.");
   hitCount.val--;
   if (!hitCount.val) {
-    handle.remove<HitCount, tags::CurrentMoveHit>();
+    handle.erase<HitCount>();
+    handle.remove<tags::CurrentMoveHit>();
   }
 }
 
 void removeHitCountFromFaintedTargets(types::handle handle, CurrentActionTarget target) {
   if (handle.registry()->get<stat::CurrentHp>(target.val).val == Constants::PokemonCurrentHpStat::MIN) {
-    handle.remove<HitCount, tags::CurrentMoveHit>();
+    handle.erase<HitCount, tags::CurrentMoveHit>();
   }
 }
 
@@ -63,17 +64,17 @@ void removeMoveListDoubles(types::handle handle, CurrentActionSource source, Cur
   moves.val.unordered_remove(handle.entity());
 
   if (moves.val.empty()) {
-    registry.remove<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
+    registry.erase<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
   }
-  registry.remove<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
+  registry.erase<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
 }
 
 void removeMoveListSingles(types::handle handle, CurrentActionSource source, CurrentActionTarget target) {
   types::registry& registry = *handle.registry();
   handle.emplace<internal::tags::HitsFinished>();
 
-  registry.remove<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
-  registry.remove<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
+  registry.erase<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
+  registry.erase<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
 }
 
 void replaceMoveListSingles(types::handle handle, CurrentActionSource source, CurrentActionTarget target) {
@@ -127,7 +128,7 @@ void replaceFinishedHitsInMoveLists(Simulation& simulation) {
   else {
     simulation.view<replaceMoveListDoubles, Tags<internal::tags::HitsFinished>>();
   }
-  simulation.removeFromEntities<internal::tags::HitsFinished>();
+  simulation.eraseFromEntities<internal::tags::HitsFinished>();
 }
 
 template <auto Function>
@@ -185,7 +186,7 @@ void removeImpossibleEffectTarget(
 
   types::stat hp = registry.get<stat::CurrentHp>(target).val;
   if (hp == Constants::PokemonCurrentHpStat::MIN) {
-    handle.remove<ComponentToRemove>();
+    handle.erase<ComponentToRemove>();
   }
 }
 
@@ -227,7 +228,7 @@ void removeImpossibleAddedFlinch(
   types::registry& registry = *handle.registry();
 
   if (registry.all_of<dex::Flinch>(target.val)) {
-    handle.remove<AddedFlinchChance>();
+    handle.erase<AddedFlinchChance>();
     return;
   }
 
@@ -269,14 +270,14 @@ void applyDamage(Simulation& simulation) {
 
   simulation.addToEntitiesWithExclude<tags::FailedCurrentMoveHit, tags::CurrentMoveHit>(
     entt::exclude<Damage, move::tags::Status>);
-  simulation.removeFromEntities<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
-  simulation.removeFromEntities<Damage>();
+  simulation.eraseFromEntities<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
+  simulation.eraseFromEntities<Damage>();
 }
 
 void runPrimaryMoveEffects(Simulation& simulation) {
   simulation.addToEntities<internal::tags::RunEffect, move::effect::tags::Primary, tags::CurrentMoveHit>();
   runMoveEffects(simulation);
-  simulation.removeFromEntities<internal::tags::RunEffect>();
+  simulation.eraseFromEntities<internal::tags::RunEffect>();
 }
 
 void setSourceSwitchFlag(types::registry& registry, CurrentActionSource source, const Simulation& simulation) {
@@ -298,7 +299,7 @@ void runSecondaryMoveEffects(Simulation& simulation) {
     [](Simulation& sim) { sim.addToEntities<internal::tags::RunEffect, internal::tags::RandomEventCheckPassed>(); });
 
   runMoveEffects(simulation);
-  simulation.removeFromEntities<internal::tags::RunEffect>();
+  simulation.eraseFromEntities<internal::tags::RunEffect>();
 
   runAddedFlinchEffect(simulation);
 }
@@ -352,7 +353,7 @@ void accuracyCheck(Simulation& simulation) {
   simulation.view<modifyMoveAccuracyBoostWithEvasion>();
   internal::runModifyMoveAccuracyBoostEvent(simulation);
   simulation.view<applyMoveAccuracyBoost>();
-  simulation.removeFromEntities<internal::MoveAccuracyBoost>();
+  simulation.eraseFromEntities<internal::MoveAccuracyBoost>();
 
   internal::runAccuracyEvent(simulation);
 

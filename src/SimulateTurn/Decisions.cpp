@@ -388,7 +388,7 @@ void resolveMidTurnDecisions(
     POKESIM_REQUIRE(
       registry.all_of<pokesim::tags::RequestingMidTurnDecision>(sourceEntity),
       "Adding decision to a Pokemon that did not request one.");
-    registry.remove<pokesim::tags::RequestingMidTurnDecision, pokesim::tags::Switching>(sourceEntity);
+    registry.erase<pokesim::tags::RequestingMidTurnDecision, pokesim::tags::Switching>(sourceEntity);
 
     actionQueueItem.speed = registry.get<stat::EffectiveSpe>(sourceEntity).val;
     actionQueue.val.insert(actionQueue.val.begin(), actionQueueItem);
@@ -398,9 +398,9 @@ void resolveMidTurnDecisions(
   }
 
   if (decisionsRequested.val == Constants::ActivePokemon::MIN) {
-    sideHandle.remove<MidTurnDecisionsRequested>();
+    sideHandle.erase<MidTurnDecisionsRequested>();
     if (battleDecisionsRequested.val == Constants::ActivePokemon::MIN) {
-      registry.remove<MidTurnDecisionsRequested>(battle.val);
+      registry.erase<MidTurnDecisionsRequested>(battle.val);
     }
   }
 }

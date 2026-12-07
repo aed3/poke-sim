@@ -71,8 +71,8 @@ void emplaceTagFromEnum(Nature nature, types::handle handle);
 void emplaceTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(Nature nature, types::handle handle);
-void removeTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Nature nature, types::handle handle);
+void eraseTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the move's tag
 bool hasTag(Nature nature, types::handle handle);

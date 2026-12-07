@@ -91,7 +91,7 @@ void clearRunVariables(Simulation& simulation) {
     internal::calc_damage::tags::UsesDefAsOffense,
     internal::calc_damage::tags::IgnoresAttackingBoost,
     internal::calc_damage::tags::IgnoresDefendingBoost>();
-  simulation.removeFromEntities<Damage, pokesim::tags::CalculateDamage>();
+  simulation.eraseFromEntities<Damage, pokesim::tags::CalculateDamage>();
 }
 
 void checkForAndApplyStab(
@@ -355,7 +355,7 @@ void removeNullifiedMoves(types::handle handle, CurrentActionMoves& moves) {
     movesExtended->val.resize(std::distance(movesExtended->val.begin(), end));
     removedAll = movesExtended->val.empty();
     if (removedAll) {
-      handle.remove<UsedMovesExtended>();
+      handle.erase<UsedMovesExtended>();
     }
   }
 
@@ -373,16 +373,16 @@ void removeNullifiedMoves(types::handle handle, CurrentActionMoves& moves) {
   }
 
   if (removeShort) {
-    handle.remove<CurrentActionMoves>();
+    handle.erase<CurrentActionMoves>();
   }
   removedAll &= removeShort;
 
   if (removedAll) {
     if constexpr (ForAttacker) {
-      handle.remove<tags::Attacker>();
+      handle.erase<tags::Attacker>();
     }
     else {
-      handle.remove<tags::Defender>();
+      handle.erase<tags::Defender>();
     }
   }
 }
@@ -420,7 +420,7 @@ void modifyMoves(Simulation& simulation) {
     "be modified needs to change.");
 
   moveFilter.template addToSelected<tags::IgnoredStatusMove, move::tags::Status>();
-  simulation.removeFromEntities<pokesim::tags::CurrentMoveHit, tags::IgnoredStatusMove>();
+  simulation.eraseFromEntities<pokesim::tags::CurrentMoveHit, tags::IgnoredStatusMove>();
 
   // ModifyType
   internal::runModifyMove(simulation);
@@ -445,7 +445,7 @@ void modifyMoves(Simulation& simulation) {
     return;
   }
 
-  simulation.removeFromEntities<pokesim::tags::CurrentMoveHit, tags::DefenderImmune>();
+  simulation.eraseFromEntities<pokesim::tags::CurrentMoveHit, tags::DefenderImmune>();
 
   simulation.view<removeNullifiedMoves<CurrentActionMovesAsSource>>();
   simulation.view<removeNullifiedMoves<CurrentActionMovesAsTarget>>();
@@ -493,7 +493,7 @@ void applySideDamageRollOptions(Simulation& simulation) {
 
   if (damageRollOptions.sidesMatch()) {
     moveFilter.template addToSelected<internal::tags::ApplySideDamageRollOptions>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP1());
     }
@@ -505,13 +505,13 @@ void applySideDamageRollOptions(Simulation& simulation) {
         noKoChanceCalculation,
         successiveUseEffectsInKoCalculation);
     }
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions>();
   }
   else {
     moveFilter.template view<setDefendingSide>();
 
     simulation.addToEntities<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P1Defending>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP1());
     }
@@ -526,7 +526,7 @@ void applySideDamageRollOptions(Simulation& simulation) {
     simulation.registry.clear<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P1Defending>();
 
     simulation.addToEntities<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P2Defending>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP2());
     }
@@ -565,10 +565,10 @@ void setIfMoveCrits(Simulation& simulation, DamageRollKind damageRollKind) {
 
     simulation.view<assignCritChanceDivisor>(
       simulation.pokedex().getStaticValue<MechanicConstants::CRIT_CHANCE_DIVISORS>());
-    simulation.removeFromEntities<calc_damage::CritStage>();
+    simulation.eraseFromEntities<calc_damage::CritStage>();
 
     internal::simulate_turn::setIfMoveCrits(simulation);
-    simulation.removeFromEntities<CritChanceDivisor>();
+    simulation.eraseFromEntities<CritChanceDivisor>();
   }
 }
 
@@ -711,7 +711,7 @@ void setUnboostedStat(Simulation& simulation) {
     moveFilter.view<resetEffectiveAndDefendingStat<EffectiveStat>, Tags<IgnoresBoostTag, UsesStatTag>>();
   }
 
-  simulation.removeFromEntities<internal::calc_damage::RealEffectiveStat>();
+  simulation.eraseFromEntities<internal::calc_damage::RealEffectiveStat>();
 }
 
 void setDamageFormulaVariables(Simulation& simulation) {
@@ -827,7 +827,7 @@ void updateTotalDamageOverUses(
   totalDamageDoneOverUses.uses++;
 
   if (finishedFindingUses) {
-    moveHandle.remove<internal::calc_damage::TotalDamageDoneOverUses>();
+    moveHandle.erase<internal::calc_damage::TotalDamageDoneOverUses>();
   }
 }
 
@@ -856,7 +856,7 @@ void usesUntilKoFromSuccessiveUseEffects(Simulation& simulation) {
 
     setDamageRollModifiers(simulation);
     simulation.view<updateTotalDamageOverUses>(simulation.pokedex());
-    simulation.removeFromEntities<internal::calc_damage::tags::NextSuccessiveUseMayChangeDamage>();
+    simulation.eraseFromEntities<internal::calc_damage::tags::NextSuccessiveUseMayChangeDamage>();
 
     iterations++;
   }
@@ -909,6 +909,6 @@ void run(Simulation& simulation) {
   calcDamage(simulation);
 
   debugChecks.checkOutputs();
-  simulation.removeFromEntities<pokesim::tags::CalculateDamage>();
+  simulation.eraseFromEntities<pokesim::tags::CalculateDamage>();
 }
 }  // namespace pokesim::calc_damage

@@ -285,7 +285,7 @@ void Defiant::onAfterEachBoost(Simulation& simulation) {
 void Imposter::onSwitchIn(Simulation& simulation) {
   simulation.view<imposterOnSwitchIn, Tags<Imposter, tags::CurrentActionTarget>>(simulation);
   internal::runStartAbilityEvent(simulation);
-  simulation.removeFromEntities<internal::tags::StartAbility>();
+  simulation.eraseFromEntities<internal::tags::StartAbility>();
 }
 
 void LongReach::onModifyMove(Simulation& simulation) {
@@ -345,12 +345,12 @@ void Static::onDamagingHit(Simulation& simulation) {
   pokesim::internal::randomBinaryChance(
     simulation,
     [](Simulation& sim) {
-      sim.removeFromEntities<tags::EffectCanSetStatus, pokesim::internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<tags::EffectCanSetStatus, pokesim::internal::tags::RandomEventCheckFailed>();
     },
     std::nullopt);
 
   internal::setStatus(simulation);
   internal::clearCurrentEffect(simulation);
-  simulation.removeFromEntities<Paralysis, tags::Battle>();
+  simulation.eraseFromEntities<Paralysis, tags::Battle>();
 }
 }  // namespace pokesim::dex

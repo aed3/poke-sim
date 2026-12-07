@@ -73,7 +73,7 @@ auto getBattleFilter(Simulation& simulation) {
 template <typename Filter>
 void speedSort(Filter battleFilter, Simulation& simulation) {
   battleFilter.template view<internal::simulate_turn::speedSort, Tags<tags::SpeedSortNeeded>>();
-  battleFilter.template removeFromSelected<tags::SpeedSortNeeded>();
+  battleFilter.template eraseFromSelected<tags::SpeedSortNeeded>();
   internal::simulate_turn::resolveActionQueueSpeedTies(simulation);
 }
 
@@ -84,7 +84,7 @@ void midTurnSwitch(Simulation& simulation) {
   }
 
   sideFilter.view<internal::simulate_turn::resolveMidTurnDecisions>();
-  sideFilter.removeFromSelected<MidTurnSideDecision>();
+  sideFilter.eraseFromSelected<MidTurnSideDecision>();
   getBattleFilter(simulation).view<internal::simulate_turn::speedSortMidTurnSwitches>();
   internal::simulate_turn::resolveActionQueueSpeedTies(simulation);
 }
@@ -94,7 +94,7 @@ void removeActionBySource(types::handle sourceHandle, Battle battle) {
   types::registry& registry = *sourceHandle.registry();
   registry.remove<ActionTag>(battle.val);
   registry.remove<CurrentActionSource>(battle.val);
-  sourceHandle.remove<pokesim::tags::CurrentActionSource>();
+  sourceHandle.erase<pokesim::tags::CurrentActionSource>();
 }
 
 template <typename ActionTag>
@@ -173,14 +173,7 @@ void setActionMoveReferenceComponents(
   }
 
   MoveName move = registry.get<MoveName>(action.action);
-  internal::setupActionMoveBuild(
-    registry,
-    battleHandle.entity(),
-    action.source,
-    target,
-    actionMove.val,
-    move.val,
-    false);
+  internal::setupActionMoveBuild(registry, action.source, target, actionMove.val, move.val, false);
 }
 
 void setActionMoveData(Simulation& simulation) {
@@ -207,7 +200,7 @@ void setMoveTargets(Simulation& simulation) {
 
   battleFilter.view<setActionMoveReferenceComponents<RecycledActionMove>>();
   setActionMoveData(simulation);
-  simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+  simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
 
   internal::runModifyTarget(simulation);
   if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
@@ -223,9 +216,9 @@ void setMoveTargets(Simulation& simulation) {
       setActionMoveReferenceComponents<AddedRecycledActionMove2>,
       Tags<pokesim::tags::AddedRecycledActionMove2>>();
     setActionMoveData(simulation);
-    simulation.removeFromEntities<pokesim::tags::AddedRecycledActionMove1, pokesim::tags::Battle>();
-    simulation.removeFromEntities<pokesim::tags::AddedRecycledActionMove2, pokesim::tags::Battle>();
-    simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove1, pokesim::tags::Battle>();
+    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove2, pokesim::tags::Battle>();
+    simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
   }
 
   battleFilter.view<setTargetReferenceComponents>();
@@ -290,9 +283,9 @@ void runSwitchAction(Simulation& simulation) {
     action::tags::NotFaintedActiveSwitch>();
   internal::clearVolatiles(simulation);
   simulation.view<internal::removeFromActiveWithUpdateEvents, Tags<pokesim::internal::tags::ClearVolatiles>>();
-  simulation.removeFromEntities<pokesim::internal::tags::ClearVolatiles>();
+  simulation.eraseFromEntities<pokesim::internal::tags::ClearVolatiles>();
 
-  simulation.removeFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionSource>();
+  simulation.eraseFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionSource>();
   simulation.addToEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionTarget>();
   battleFilter.view<swapPokemonSlots>();
 
@@ -309,12 +302,12 @@ void runResidualAction(Simulation& simulation) {
 
   internal::runResidual(simulation);
 
-  simulation.removeFromEntities<action::tags::Residual>();
+  simulation.eraseFromEntities<action::tags::Residual>();
 }
 
 void runBeforeTurnAction(Simulation&) {
   // Barely used, will find different way of handling it
-  // simulation.removeFromEntities<action::tags::BeforeTurn>();
+  // simulation.eraseFromEntities<action::tags::BeforeTurn>();
 }
 
 void setFainting(types::registry& registry, FaintQueue& faintQueue) {
@@ -329,7 +322,7 @@ void setFainting(types::registry& registry, FaintQueue& faintQueue) {
 
 void clearFaintQueue(types::handle battleHandle, const FaintQueue& faintQueue) {
   if (faintQueue.val.empty()) {
-    battleHandle.remove<FaintQueue>();
+    battleHandle.erase<FaintQueue>();
   }
 }
 
@@ -379,16 +372,16 @@ void faintPokemon(Simulation& simulation) {
     pokemonFilter.addToSelected<pokesim::internal::tags::ClearVolatiles>();
     internal::clearVolatiles(simulation);
     simulation.view<internal::removeFromActiveWithUpdateEvents, Tags<pokesim::internal::tags::ClearVolatiles>>();
-    simulation.removeFromEntities<pokesim::internal::tags::ClearVolatiles>();
+    simulation.eraseFromEntities<pokesim::internal::tags::ClearVolatiles>();
 
     simulation.addToEntities<pokesim::tags::Fainted, pokesim::tags::Fainting>();
-    simulation.removeFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::Fainting>();
+    simulation.eraseFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::Fainting>();
 
     if (useFaintCallback) {
       faintCallback.value()(simulation);
     }
 
-    simulation.removeFromEntities<pokesim::tags::Fainting>();
+    simulation.eraseFromEntities<pokesim::tags::Fainting>();
     battleFilter.view<clearFaintQueue>();
     iterations++;
   }
@@ -418,7 +411,7 @@ void runCurrentAction(Simulation& simulation) {
   runSwitchAction(simulation);
   runResidualAction(simulation);
 
-  simulation.removeFromEntities<MoveName, action::tags::Current>();
+  simulation.eraseFromEntities<MoveName, action::tags::Current>();
   simulation.registry.clear<CurrentAction, SourceSlotName, TargetSlotName, action::tags::Current>();
 
   forceSwitch(simulation);
@@ -448,7 +441,7 @@ void progressFaintedOnTurn(types::handle handle, Battle battle) {
     return;
   }
 
-  handle.remove<pokesim::tags::SideFaintOnThisTurn>();
+  handle.erase<pokesim::tags::SideFaintOnThisTurn>();
 
   // if (!handle.registry()->all_of<Winner>(battle.val)) {
   //   handle.emplace<pokesim::tags::SideHadFaintOnLastTurn>();
@@ -492,12 +485,12 @@ void nextTurn(Simulation& simulation) {
   if (pokemonFilter.hasNoneSelected()) {
     return;
   }
-  pokemonFilter.removeFromSelected<DisabledMoveSlots>();
+  pokemonFilter.eraseFromSelected<DisabledMoveSlots>();
 
   internal::runResetDisabledMove(simulation);
   internal::runResetTrappedPokemon(simulation);
 
-  simulation.removeFromEntities<pokesim::internal::tags::ActiveAtTurnEnd>();
+  simulation.eraseFromEntities<pokesim::internal::tags::ActiveAtTurnEnd>();
 }
 
 void cloneToPreventInputChanges(Simulation& simulation) {
@@ -507,7 +500,7 @@ void cloneToPreventInputChanges(Simulation& simulation) {
     types::entity original = inputBattleMapping.first;
     if (simulation.registry.all_of<pokesim::tags::SimulateTurn>(original)) {
       simulation.registry.emplace<internal::simulate_turn::tags::Input>(original);
-      simulation.registry.remove<pokesim::tags::SimulateTurn>(original);
+      simulation.registry.erase<pokesim::tags::SimulateTurn>(original);
     }
   }
 }
@@ -520,12 +513,12 @@ void resolveDecisions(Simulation& simulation) {
   internal::runFractionalPriority(simulation);
   internal::runModifyPriority(simulation);
 
-  simulateTurnFilter.removeFromSelected<SideDecision>();
+  simulateTurnFilter.eraseFromSelected<SideDecision>();
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
-    simulateTurnFilter.removeFromSelected<SinglesSideOptions>();
+    simulateTurnFilter.eraseFromSelected<SinglesSideOptions>();
   }
   else {
-    simulateTurnFilter.removeFromSelected<DoublesSideOptions>();
+    simulateTurnFilter.eraseFromSelected<DoublesSideOptions>();
   }
 }
 
@@ -550,7 +543,7 @@ void simulateTurn(Simulation& simulation) {
     "Rebuild PokeSim with the flag POKESIM_ALL_DAMAGE_ALL_BRANCHES to enable this option combination.");
 #endif
 
-  simulation.removeFromEntities<tags::BattleOutcome>();
+  simulation.eraseFromEntities<tags::BattleOutcome>();
 
   if (!options.getApplyChangesToInputBattle()) {
     cloneToPreventInputChanges(simulation);
@@ -602,13 +595,13 @@ void simulateTurn(Simulation& simulation) {
     }
   }
 
-  battleFilter.removeFromSelected<pokesim::tags::BattleMidTurn>(entt::exclude<pokesim::MidTurnDecisionsRequested>);
-  battleFilter.removeFromSelected<pokesim::tags::BattleMidTurn, Winner>();
+  battleFilter.eraseFromSelected<pokesim::tags::BattleMidTurn>(entt::exclude<pokesim::MidTurnDecisionsRequested>);
+  battleFilter.eraseFromSelected<pokesim::tags::BattleMidTurn, Winner>();
   nextTurn(simulation);
 
   battleFilter.addToSelected<tags::BattleOutcome>();
   simulation.addToEntities<pokesim::tags::SimulateTurn, internal::simulate_turn::tags::Input>();
-  simulation.removeFromEntities<internal::simulate_turn::tags::Input>();
+  simulation.eraseFromEntities<internal::simulate_turn::tags::Input>();
 }
 }  // namespace
 

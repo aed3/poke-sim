@@ -282,8 +282,9 @@ types::entity createAnalyzeEffectMove(
   types::entity defenderEntity) {
   types::entity moveEntity = registry.create();
 
-  internal::setupActionMoveBuild(registry, battleEntity, attackerEntity, defenderEntity, moveEntity, move, true);
+  internal::setupActionMoveBuild(registry, attackerEntity, defenderEntity, moveEntity, move, true);
 
+  registry.emplace<Battle>(moveEntity, battleEntity);
   registry.emplace<MoveName>(moveEntity, move);
   registry.emplace<pokesim::tags::CurrentMoveHit>(moveEntity);
   registry.emplace<pokesim::tags::AnalyzeEffect>(moveEntity);
@@ -424,7 +425,7 @@ void createAppliedEffectBattles(Simulation& simulation) {
   simulation.view<createOneCalculationMovePair, Tags<>, entt::exclude_t<OriginalInputEntities, tags::IgnoredInput>>();
   simulation.view<createTwoCalculationsMovePair>();
   simulation.pokedex().buildMoves(simulation.registry);
-  simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+  simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
 }
 
 void applyPseudoWeatherEffect(types::handle, Battle, PseudoWeatherName) {}
@@ -439,7 +440,10 @@ void applySideConditionEffect(types::handle inputHandle, EffectTarget effectTarg
   EffectPresentCheck statusCheck = hasSideEffect(registry, effectTarget, effect.val);
   Side effectSide = registry.get<Side>(effectTarget.val);
 
-  dex::removeTagFromEnum(effect.val, registry, effectSide.val);
+  if (statusCheck != EffectPresentCheck::NOT_PRESENT) {
+    dex::eraseTagFromEnum(effect.val, registry, effectSide.val);
+  }
+
   if (statusCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
     setInvertFinalAnswer(inputHandle);
   }
@@ -453,7 +457,10 @@ void applyStatusEffect(types::handle inputHandle, EffectTarget effectTarget, Sta
 
   EffectPresentCheck statusCheck = hasStatusEffect(registry, effectTarget, effect);
   types::handle pokemonHandle{registry, effectTarget.val};
-  internal::clearStatus(pokemonHandle);
+  if (statusCheck != EffectPresentCheck::NOT_PRESENT) {
+    internal::clearStatus(pokemonHandle);
+  }
+
   if (statusCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
     setInvertFinalAnswer(inputHandle);
   }
@@ -470,7 +477,7 @@ void applyBoostEffect(types::handle inputHandle, EffectTarget effectTarget, Boos
 
   EffectPresentCheck boostCheck = hasBoostEffect(registry, effectTarget, effect);
   if (boostCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
-    registry.remove<BoostType>(effectTarget.val);
+    registry.erase<BoostType>(effectTarget.val);
     setInvertFinalAnswer(inputHandle);
   }
   else {
@@ -609,6 +616,6 @@ void run(Simulation& simulation) {
   analyzeEffect(simulation);
 
   debugChecks.checkOutputs();
-  simulation.removeFromEntities<pokesim::tags::AnalyzeEffect>();
+  simulation.eraseFromEntities<pokesim::tags::AnalyzeEffect>();
 }
 }  // namespace pokesim::analyze_effect

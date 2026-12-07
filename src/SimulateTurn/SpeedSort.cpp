@@ -114,7 +114,7 @@ void setSpeedTieRandomEventCount(types::handle handle, const SpeedTieIndexes& sp
 void removeEmptySpeedTieIndexes(types::handle handle, SpeedTieIndexes& speedTies) {
   speedTies.val.pop_back();
   if (speedTies.val.empty()) {
-    handle.remove<SpeedTieIndexes>();
+    handle.erase<SpeedTieIndexes>();
   }
 }
 

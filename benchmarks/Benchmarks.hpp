@@ -171,7 +171,7 @@ struct Benchmark {
     }
     currentMove = dex::Move::NO_MOVE;
 
-    for (const std::string& abilityName : moves) {
+    for (const std::string& abilityName : abilities) {
       currentAbility = stringToEnum<Pokedex::supportedAbilities, dex::Ability>(abilityName, pokedex);
       if (currentAbility == dex::Ability::NO_ABILITY) {
         continue;

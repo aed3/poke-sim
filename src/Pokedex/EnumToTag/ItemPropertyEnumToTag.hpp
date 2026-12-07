@@ -52,6 +52,6 @@ void emplaceTagFromEnum(ItemProperty property, types::handle handle);
 void emplaceTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
 
 // Removes an item's tag to a handle
-void removeTagFromEnum(ItemProperty property, types::handle handle);
-void removeTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(ItemProperty property, types::handle handle);
+void eraseTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
 }  // namespace pokesim::dex

@@ -51,6 +51,7 @@ void BattleStateSetup::setRecycledAction(types::entity recycledAction, types::en
   registry.emplace<pokesim::tags::RecycledAction>(recycledAction);
 
   handle.emplace<RecycledActionMove>(recycledActionMove);
+  registry.emplace<Battle>(recycledActionMove, entity());
   registry.emplace<pokesim::tags::RecycledActionMove>(recycledActionMove);
 }
 
@@ -60,9 +61,11 @@ void BattleStateSetup::setAddedRecycledActionMoves(
 
   handle.emplace<AddedRecycledActionMove1>(addedRecycledActionMove1);
   registry.emplace<pokesim::tags::AddedRecycledActionMove1>(addedRecycledActionMove1);
+  registry.emplace<Battle>(addedRecycledActionMove1, entity());
 
   handle.emplace<AddedRecycledActionMove2>(addedRecycledActionMove2);
   registry.emplace<pokesim::tags::AddedRecycledActionMove2>(addedRecycledActionMove2);
+  registry.emplace<Battle>(addedRecycledActionMove2, entity());
 }
 
 void BattleStateSetup::setAutoID() {

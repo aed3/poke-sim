@@ -2588,7 +2588,7 @@ void runModifyAccuracyEvent(Simulation& simulation) {
   dex::BrightPowder::onModifyAccuracy(simulation);
 
   simulation.view<applyEventModifier<Accuracy>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifyCritBoostEvent(Simulation&) {}
@@ -2602,7 +2602,7 @@ void runBasePowerEvent(Simulation& simulation) {
   dex::KnockOff::onBasePower(simulation);
 
   simulation.view<applyBasePowerEventModifier>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifyDamageEvent(Simulation& simulation) {
@@ -2618,7 +2618,7 @@ void runAfterModifyDamageEvent(Simulation& simulation) {
 void runDamageEvent(Simulation& simulation) {
   dex::FocusSash::onDamage(simulation);
 
-  simulation.removeFromEntities<calc_damage::tags::RanAfterModifyDamage>();
+  simulation.eraseFromEntities<calc_damage::tags::RanAfterModifyDamage>();
 }
 
 void runDamagingHitEvent(Simulation& simulation) {
@@ -2710,11 +2710,11 @@ void runResetDisabledMove(Simulation& simulation) {
 
 void runResetTrappedPokemon(Simulation& simulation) {
   simulation.addToEntities<tags::ResetTrappedPokemon, tags::ActiveAtTurnEnd, dex::Trapped>();
-  simulation.removeFromEntities<dex::Trapped, tags::ActiveAtTurnEnd>();
+  simulation.eraseFromEntities<dex::Trapped, tags::ActiveAtTurnEnd>();
 
   dex::Trapped::onResetTrappedPokemon(simulation);
 
-  simulation.removeFromEntities<tags::ResetTrappedPokemon>();
+  simulation.eraseFromEntities<tags::ResetTrappedPokemon>();
 }
 
 void runImmunity(Simulation& simulation) {
@@ -2735,7 +2735,7 @@ void runModifySpa(Simulation& simulation) {
   dex::Plus::onModifySpA(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpa>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifySpd(Simulation& simulation) {
@@ -2744,7 +2744,7 @@ void runModifySpd(Simulation& simulation) {
   dex::AssaultVest::onModifySpd(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpd>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 }
 
 void runModifySpe(Simulation& simulation) {
@@ -2754,7 +2754,7 @@ void runModifySpe(Simulation& simulation) {
   dex::QuickPowder::onModifySpe(simulation);
 
   simulation.view<applyEventModifier<stat::EffectiveSpe>>();
-  simulation.removeFromEntities<EventModifier>();
+  simulation.eraseFromEntities<EventModifier>();
 
   dex::Paralysis::onModifySpe(simulation);
 }
@@ -2908,7 +2908,7 @@ void setSpeedTieRandomEventCount(types::handle handle, const SpeedTieIndexes& sp
 void removeEmptySpeedTieIndexes(types::handle handle, SpeedTieIndexes& speedTies) {
   speedTies.val.pop_back();
   if (speedTies.val.empty()) {
-    handle.remove<SpeedTieIndexes>();
+    handle.erase<SpeedTieIndexes>();
   }
 }
 
@@ -2992,7 +2992,7 @@ void setRunUpdate(
 void nextEventTarget(types::handle handle, EventTargetQueue& eventTargetQueue) {
   eventTargetQueue.val.pop_front();
   if (eventTargetQueue.val.empty()) {
-    handle.remove<EventTargetQueue>();
+    handle.erase<EventTargetQueue>();
   }
 }
 }  // namespace
@@ -3009,7 +3009,7 @@ void runActiveUpdateEvents(Simulation& simulation) {
   for (types::activePokemonIndex index = 0U; index < totalPossibleActive; index++) {
     battleFilter.view<setRunUpdate>(index);
     runUpdate(simulation);
-    simulation.removeFromEntities<pokesim::internal::tags::RunUpdate>();
+    simulation.eraseFromEntities<pokesim::internal::tags::RunUpdate>();
   }
 }
 
@@ -3052,7 +3052,7 @@ auto getBattleFilter(Simulation& simulation) {
 template <typename Filter>
 void speedSort(Filter battleFilter, Simulation& simulation) {
   battleFilter.template view<internal::simulate_turn::speedSort, Tags<tags::SpeedSortNeeded>>();
-  battleFilter.template removeFromSelected<tags::SpeedSortNeeded>();
+  battleFilter.template eraseFromSelected<tags::SpeedSortNeeded>();
   internal::simulate_turn::resolveActionQueueSpeedTies(simulation);
 }
 
@@ -3063,7 +3063,7 @@ void midTurnSwitch(Simulation& simulation) {
   }
 
   sideFilter.view<internal::simulate_turn::resolveMidTurnDecisions>();
-  sideFilter.removeFromSelected<MidTurnSideDecision>();
+  sideFilter.eraseFromSelected<MidTurnSideDecision>();
   getBattleFilter(simulation).view<internal::simulate_turn::speedSortMidTurnSwitches>();
   internal::simulate_turn::resolveActionQueueSpeedTies(simulation);
 }
@@ -3073,7 +3073,7 @@ void removeActionBySource(types::handle sourceHandle, Battle battle) {
   types::registry& registry = *sourceHandle.registry();
   registry.remove<ActionTag>(battle.val);
   registry.remove<CurrentActionSource>(battle.val);
-  sourceHandle.remove<pokesim::tags::CurrentActionSource>();
+  sourceHandle.erase<pokesim::tags::CurrentActionSource>();
 }
 
 template <typename ActionTag>
@@ -3152,14 +3152,7 @@ void setActionMoveReferenceComponents(
   }
 
   MoveName move = registry.get<MoveName>(action.action);
-  internal::setupActionMoveBuild(
-    registry,
-    battleHandle.entity(),
-    action.source,
-    target,
-    actionMove.val,
-    move.val,
-    false);
+  internal::setupActionMoveBuild(registry, action.source, target, actionMove.val, move.val, false);
 }
 
 void setActionMoveData(Simulation& simulation) {
@@ -3186,7 +3179,7 @@ void setMoveTargets(Simulation& simulation) {
 
   battleFilter.view<setActionMoveReferenceComponents<RecycledActionMove>>();
   setActionMoveData(simulation);
-  simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+  simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
 
   internal::runModifyTarget(simulation);
   if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
@@ -3202,9 +3195,9 @@ void setMoveTargets(Simulation& simulation) {
       setActionMoveReferenceComponents<AddedRecycledActionMove2>,
       Tags<pokesim::tags::AddedRecycledActionMove2>>();
     setActionMoveData(simulation);
-    simulation.removeFromEntities<pokesim::tags::AddedRecycledActionMove1, pokesim::tags::Battle>();
-    simulation.removeFromEntities<pokesim::tags::AddedRecycledActionMove2, pokesim::tags::Battle>();
-    simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove1, pokesim::tags::Battle>();
+    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove2, pokesim::tags::Battle>();
+    simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
   }
 
   battleFilter.view<setTargetReferenceComponents>();
@@ -3269,9 +3262,9 @@ void runSwitchAction(Simulation& simulation) {
     action::tags::NotFaintedActiveSwitch>();
   internal::clearVolatiles(simulation);
   simulation.view<internal::removeFromActiveWithUpdateEvents, Tags<pokesim::internal::tags::ClearVolatiles>>();
-  simulation.removeFromEntities<pokesim::internal::tags::ClearVolatiles>();
+  simulation.eraseFromEntities<pokesim::internal::tags::ClearVolatiles>();
 
-  simulation.removeFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionSource>();
+  simulation.eraseFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionSource>();
   simulation.addToEntities<pokesim::tags::ActivePokemon, pokesim::tags::CurrentActionTarget>();
   battleFilter.view<swapPokemonSlots>();
 
@@ -3288,12 +3281,12 @@ void runResidualAction(Simulation& simulation) {
 
   internal::runResidual(simulation);
 
-  simulation.removeFromEntities<action::tags::Residual>();
+  simulation.eraseFromEntities<action::tags::Residual>();
 }
 
 void runBeforeTurnAction(Simulation&) {
   // Barely used, will find different way of handling it
-  // simulation.removeFromEntities<action::tags::BeforeTurn>();
+  // simulation.eraseFromEntities<action::tags::BeforeTurn>();
 }
 
 void setFainting(types::registry& registry, FaintQueue& faintQueue) {
@@ -3308,7 +3301,7 @@ void setFainting(types::registry& registry, FaintQueue& faintQueue) {
 
 void clearFaintQueue(types::handle battleHandle, const FaintQueue& faintQueue) {
   if (faintQueue.val.empty()) {
-    battleHandle.remove<FaintQueue>();
+    battleHandle.erase<FaintQueue>();
   }
 }
 
@@ -3358,16 +3351,16 @@ void faintPokemon(Simulation& simulation) {
     pokemonFilter.addToSelected<pokesim::internal::tags::ClearVolatiles>();
     internal::clearVolatiles(simulation);
     simulation.view<internal::removeFromActiveWithUpdateEvents, Tags<pokesim::internal::tags::ClearVolatiles>>();
-    simulation.removeFromEntities<pokesim::internal::tags::ClearVolatiles>();
+    simulation.eraseFromEntities<pokesim::internal::tags::ClearVolatiles>();
 
     simulation.addToEntities<pokesim::tags::Fainted, pokesim::tags::Fainting>();
-    simulation.removeFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::Fainting>();
+    simulation.eraseFromEntities<pokesim::tags::ActivePokemon, pokesim::tags::Fainting>();
 
     if (useFaintCallback) {
       faintCallback.value()(simulation);
     }
 
-    simulation.removeFromEntities<pokesim::tags::Fainting>();
+    simulation.eraseFromEntities<pokesim::tags::Fainting>();
     battleFilter.view<clearFaintQueue>();
     iterations++;
   }
@@ -3397,7 +3390,7 @@ void runCurrentAction(Simulation& simulation) {
   runSwitchAction(simulation);
   runResidualAction(simulation);
 
-  simulation.removeFromEntities<MoveName, action::tags::Current>();
+  simulation.eraseFromEntities<MoveName, action::tags::Current>();
   simulation.registry.clear<CurrentAction, SourceSlotName, TargetSlotName, action::tags::Current>();
 
   forceSwitch(simulation);
@@ -3427,7 +3420,7 @@ void progressFaintedOnTurn(types::handle handle, Battle battle) {
     return;
   }
 
-  handle.remove<pokesim::tags::SideFaintOnThisTurn>();
+  handle.erase<pokesim::tags::SideFaintOnThisTurn>();
 
   // if (!handle.registry()->all_of<Winner>(battle.val)) {
   //   handle.emplace<pokesim::tags::SideHadFaintOnLastTurn>();
@@ -3471,12 +3464,12 @@ void nextTurn(Simulation& simulation) {
   if (pokemonFilter.hasNoneSelected()) {
     return;
   }
-  pokemonFilter.removeFromSelected<DisabledMoveSlots>();
+  pokemonFilter.eraseFromSelected<DisabledMoveSlots>();
 
   internal::runResetDisabledMove(simulation);
   internal::runResetTrappedPokemon(simulation);
 
-  simulation.removeFromEntities<pokesim::internal::tags::ActiveAtTurnEnd>();
+  simulation.eraseFromEntities<pokesim::internal::tags::ActiveAtTurnEnd>();
 }
 
 void cloneToPreventInputChanges(Simulation& simulation) {
@@ -3486,7 +3479,7 @@ void cloneToPreventInputChanges(Simulation& simulation) {
     types::entity original = inputBattleMapping.first;
     if (simulation.registry.all_of<pokesim::tags::SimulateTurn>(original)) {
       simulation.registry.emplace<internal::simulate_turn::tags::Input>(original);
-      simulation.registry.remove<pokesim::tags::SimulateTurn>(original);
+      simulation.registry.erase<pokesim::tags::SimulateTurn>(original);
     }
   }
 }
@@ -3499,12 +3492,12 @@ void resolveDecisions(Simulation& simulation) {
   internal::runFractionalPriority(simulation);
   internal::runModifyPriority(simulation);
 
-  simulateTurnFilter.removeFromSelected<SideDecision>();
+  simulateTurnFilter.eraseFromSelected<SideDecision>();
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
-    simulateTurnFilter.removeFromSelected<SinglesSideOptions>();
+    simulateTurnFilter.eraseFromSelected<SinglesSideOptions>();
   }
   else {
-    simulateTurnFilter.removeFromSelected<DoublesSideOptions>();
+    simulateTurnFilter.eraseFromSelected<DoublesSideOptions>();
   }
 }
 
@@ -3529,7 +3522,7 @@ void simulateTurn(Simulation& simulation) {
     "Rebuild PokeSim with the flag POKESIM_ALL_DAMAGE_ALL_BRANCHES to enable this option combination.");
 #endif
 
-  simulation.removeFromEntities<tags::BattleOutcome>();
+  simulation.eraseFromEntities<tags::BattleOutcome>();
 
   if (!options.getApplyChangesToInputBattle()) {
     cloneToPreventInputChanges(simulation);
@@ -3581,13 +3574,13 @@ void simulateTurn(Simulation& simulation) {
     }
   }
 
-  battleFilter.removeFromSelected<pokesim::tags::BattleMidTurn>(entt::exclude<pokesim::MidTurnDecisionsRequested>);
-  battleFilter.removeFromSelected<pokesim::tags::BattleMidTurn, Winner>();
+  battleFilter.eraseFromSelected<pokesim::tags::BattleMidTurn>(entt::exclude<pokesim::MidTurnDecisionsRequested>);
+  battleFilter.eraseFromSelected<pokesim::tags::BattleMidTurn, Winner>();
   nextTurn(simulation);
 
   battleFilter.addToSelected<tags::BattleOutcome>();
   simulation.addToEntities<pokesim::tags::SimulateTurn, internal::simulate_turn::tags::Input>();
-  simulation.removeFromEntities<internal::simulate_turn::tags::Input>();
+  simulation.eraseFromEntities<internal::simulate_turn::tags::Input>();
 }
 }  // namespace
 
@@ -3774,17 +3767,17 @@ void placeChanceFromStack(types::handle battleHandle, Stack& stack) {
 
   stack.val.pop_back();
   if (stack.val.empty()) {
-    battleHandle.remove<Stack>();
+    battleHandle.erase<Stack>();
   }
 }
 
 void clearRandomChanceResult(Simulation& simulation) {
-  simulation.removeFromEntities<tags::RandomEventA>();
-  simulation.removeFromEntities<tags::RandomEventB>();
-  simulation.removeFromEntities<tags::RandomEventC>();
-  simulation.removeFromEntities<tags::RandomEventD>();
-  simulation.removeFromEntities<tags::RandomEventE>();
-  simulation.removeFromEntities<RandomEventIndex>();
+  simulation.eraseFromEntities<tags::RandomEventA>();
+  simulation.eraseFromEntities<tags::RandomEventB>();
+  simulation.eraseFromEntities<tags::RandomEventC>();
+  simulation.eraseFromEntities<tags::RandomEventD>();
+  simulation.eraseFromEntities<tags::RandomEventE>();
+  simulation.eraseFromEntities<RandomEventIndex>();
 }
 
 template <
@@ -4189,13 +4182,14 @@ void deductMoveHitCount(types::handle handle, HitCount& hitCount) {
   POKESIM_REQUIRE(hitCount.val > 0U, "A hit count shouldn't be decremented if it's already 0.");
   hitCount.val--;
   if (!hitCount.val) {
-    handle.remove<HitCount, tags::CurrentMoveHit>();
+    handle.erase<HitCount>();
+    handle.remove<tags::CurrentMoveHit>();
   }
 }
 
 void removeHitCountFromFaintedTargets(types::handle handle, CurrentActionTarget target) {
   if (handle.registry()->get<stat::CurrentHp>(target.val).val == Constants::PokemonCurrentHpStat::MIN) {
-    handle.remove<HitCount, tags::CurrentMoveHit>();
+    handle.erase<HitCount, tags::CurrentMoveHit>();
   }
 }
 
@@ -4207,17 +4201,17 @@ void removeMoveListDoubles(types::handle handle, CurrentActionSource source, Cur
   moves.val.unordered_remove(handle.entity());
 
   if (moves.val.empty()) {
-    registry.remove<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
+    registry.erase<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
   }
-  registry.remove<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
+  registry.erase<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
 }
 
 void removeMoveListSingles(types::handle handle, CurrentActionSource source, CurrentActionTarget target) {
   types::registry& registry = *handle.registry();
   handle.emplace<internal::tags::HitsFinished>();
 
-  registry.remove<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
-  registry.remove<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
+  registry.erase<CurrentActionMovesAsSource, tags::CurrentActionSource>(source.val);
+  registry.erase<CurrentActionMovesAsTarget, tags::CurrentActionTarget>(target.val);
 }
 
 void replaceMoveListSingles(types::handle handle, CurrentActionSource source, CurrentActionTarget target) {
@@ -4271,7 +4265,7 @@ void replaceFinishedHitsInMoveLists(Simulation& simulation) {
   else {
     simulation.view<replaceMoveListDoubles, Tags<internal::tags::HitsFinished>>();
   }
-  simulation.removeFromEntities<internal::tags::HitsFinished>();
+  simulation.eraseFromEntities<internal::tags::HitsFinished>();
 }
 
 template <auto Function>
@@ -4329,7 +4323,7 @@ void removeImpossibleEffectTarget(
 
   types::stat hp = registry.get<stat::CurrentHp>(target).val;
   if (hp == Constants::PokemonCurrentHpStat::MIN) {
-    handle.remove<ComponentToRemove>();
+    handle.erase<ComponentToRemove>();
   }
 }
 
@@ -4371,7 +4365,7 @@ void removeImpossibleAddedFlinch(
   types::registry& registry = *handle.registry();
 
   if (registry.all_of<dex::Flinch>(target.val)) {
-    handle.remove<AddedFlinchChance>();
+    handle.erase<AddedFlinchChance>();
     return;
   }
 
@@ -4413,14 +4407,14 @@ void applyDamage(Simulation& simulation) {
 
   simulation.addToEntitiesWithExclude<tags::FailedCurrentMoveHit, tags::CurrentMoveHit>(
     entt::exclude<Damage, move::tags::Status>);
-  simulation.removeFromEntities<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
-  simulation.removeFromEntities<Damage>();
+  simulation.eraseFromEntities<tags::CurrentMoveHit, tags::FailedCurrentMoveHit>();
+  simulation.eraseFromEntities<Damage>();
 }
 
 void runPrimaryMoveEffects(Simulation& simulation) {
   simulation.addToEntities<internal::tags::RunEffect, move::effect::tags::Primary, tags::CurrentMoveHit>();
   runMoveEffects(simulation);
-  simulation.removeFromEntities<internal::tags::RunEffect>();
+  simulation.eraseFromEntities<internal::tags::RunEffect>();
 }
 
 void setSourceSwitchFlag(types::registry& registry, CurrentActionSource source, const Simulation& simulation) {
@@ -4442,7 +4436,7 @@ void runSecondaryMoveEffects(Simulation& simulation) {
     [](Simulation& sim) { sim.addToEntities<internal::tags::RunEffect, internal::tags::RandomEventCheckPassed>(); });
 
   runMoveEffects(simulation);
-  simulation.removeFromEntities<internal::tags::RunEffect>();
+  simulation.eraseFromEntities<internal::tags::RunEffect>();
 
   runAddedFlinchEffect(simulation);
 }
@@ -4496,7 +4490,7 @@ void accuracyCheck(Simulation& simulation) {
   simulation.view<modifyMoveAccuracyBoostWithEvasion>();
   internal::runModifyMoveAccuracyBoostEvent(simulation);
   simulation.view<applyMoveAccuracyBoost>();
-  simulation.removeFromEntities<internal::MoveAccuracyBoost>();
+  simulation.eraseFromEntities<internal::MoveAccuracyBoost>();
 
   internal::runAccuracyEvent(simulation);
 
@@ -4978,7 +4972,7 @@ void resolveMidTurnDecisions(
     POKESIM_REQUIRE(
       registry.all_of<pokesim::tags::RequestingMidTurnDecision>(sourceEntity),
       "Adding decision to a Pokemon that did not request one.");
-    registry.remove<pokesim::tags::RequestingMidTurnDecision, pokesim::tags::Switching>(sourceEntity);
+    registry.erase<pokesim::tags::RequestingMidTurnDecision, pokesim::tags::Switching>(sourceEntity);
 
     actionQueueItem.speed = registry.get<stat::EffectiveSpe>(sourceEntity).val;
     actionQueue.val.insert(actionQueue.val.begin(), actionQueueItem);
@@ -4988,9 +4982,9 @@ void resolveMidTurnDecisions(
   }
 
   if (decisionsRequested.val == Constants::ActivePokemon::MIN) {
-    sideHandle.remove<MidTurnDecisionsRequested>();
+    sideHandle.erase<MidTurnDecisionsRequested>();
     if (battleDecisionsRequested.val == Constants::ActivePokemon::MIN) {
-      registry.remove<MidTurnDecisionsRequested>(battle.val);
+      registry.erase<MidTurnDecisionsRequested>(battle.val);
     }
   }
 }
@@ -5080,7 +5074,7 @@ void cloneFromDamageRolls(Simulation& simulation, DamageRollKind damageRollKind)
     updateProbabilities,
     forRequiredDamageRolls);
 
-  simulation.removeFromEntities<DamageRolls, pokesim::internal::tags::CloneFromDamageRolls>();
+  simulation.eraseFromEntities<DamageRolls, pokesim::internal::tags::CloneFromDamageRolls>();
   moveFilter.clearSelectionTags();
 }
 
@@ -5681,7 +5675,7 @@ struct BuildMove {
 
     if constexpr (forPokedex) {
       setPokedexTargetData(setup, gameMechanic);
-      registry.remove<Move>(list.begin(), list.end());
+      registry.erase<Move>(list.begin(), list.end());
     }
     else {
       setActionTargetData(setup, gameMechanic);
@@ -6074,7 +6068,7 @@ void AllySwitch::Effect::onTryMove(Simulation& simulation) {
     simulation,
     [](Simulation& sim) {
       sim.view<allySwitchOnTryMovePass, Tags<internal::tags::RandomEventCheckPassed>>();
-      sim.removeFromEntities<AllySwitch, internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<AllySwitch, internal::tags::RandomEventCheckFailed>();
       sim.view<internal::setFailedActionMove, Tags<internal::tags::RandomEventCheckFailed>>();
     },
     std::nullopt);
@@ -6096,7 +6090,7 @@ void KingsShield::Effect::onTryHit(Simulation& simulation) {
 }
 
 void KingsShield::Effect::onResidual(Simulation& simulation) {
-  simulation.removeFromEntities<KingsShield, tags::ActivePokemon>();
+  simulation.eraseFromEntities<KingsShield, tags::ActivePokemon>();
 }
 
 void KnockOff::onBasePower(Simulation& simulation) {
@@ -6106,13 +6100,13 @@ void KnockOff::onBasePower(Simulation& simulation) {
   internal::checkIfCanRemoveItem(simulation);
   simulation.view<knockOffOnBasePower, Tags<KnockOff>>(modifier);
 
-  simulation.removeFromEntities<tags::CanRemoveItem>();
+  simulation.eraseFromEntities<tags::CanRemoveItem>();
 }
 
 void KnockOff::onAfterHit(Simulation& simulation) {
   simulation.view<knockOffOnAfterHitCheckRemovableItem, Tags<KnockOff, tags::CurrentMoveHit>>();
   internal::tryRemoveItem(simulation);
-  simulation.removeFromEntities<tags::CanRemoveItem>();
+  simulation.eraseFromEntities<tags::CanRemoveItem>();
 }
 
 void Reflect::Effect::onStart(Simulation& simulation) {
@@ -6142,13 +6136,13 @@ void SpiritShackle::targetSecondaryEffect::onHit(Simulation& simulation) {
 
   internal::tryTrap(simulation);
 
-  simulation.removeFromEntities<internal::tags::TryTrap>();
+  simulation.eraseFromEntities<internal::tags::TryTrap>();
 }
 
 void Transform::targetPrimaryEffect::onHit(Simulation& simulation) {
   simulation.view<transformOnHit, Tags<Transform, tags::CurrentMoveHit>>(simulation.pokedex());
   internal::runStartAbilityEvent(simulation);
-  simulation.removeFromEntities<internal::tags::StartAbility>();
+  simulation.eraseFromEntities<internal::tags::StartAbility>();
 }
 }  // namespace pokesim::dex
 
@@ -6401,7 +6395,7 @@ struct MirrorHerbOnAfterFoeBoost {
 void mirrorHerbTryUse(Simulation& simulation) {
   simulation.addToEntities<tags::CanUseItem, MirrorHerb::Effect>();
   internal::tryUseItem(simulation);
-  simulation.removeFromEntities<MirrorHerb::Effect>();
+  simulation.eraseFromEntities<MirrorHerb::Effect>();
 }
 
 void mirrorHerbSetOrderEvent(types::handle handle, Battle battle, const MirrorHerb::Effect&) {
@@ -6567,7 +6561,7 @@ void FocusSash::onAfterModifyDamage(Simulation& simulation) {
 
   Simulation::forEachSimulationTag<FocusSashOnAfterModifyDamage>(simulation, hpToKeep);
 
-  simulation.removeFromEntities<tags::CanUseItem>();
+  simulation.eraseFromEntities<tags::CanUseItem>();
 }
 
 void FocusSash::onDamage(Simulation& simulation) {
@@ -6602,12 +6596,12 @@ void LumBerry::onAfterSetStatus(Simulation& simulation) {
 
 void LumBerry::onEat(Simulation& simulation) {
   simulation.view<internal::clearStatus, Tags<tags::CanEatItem, LumBerry>>();
-  // simulation.removeFromEntities<Confusion::Effect, tags::CanEatItem, LumBerry>();
+  // simulation.eraseFromEntities<Confusion::Effect, tags::CanEatItem, LumBerry>();
 }
 
 void LumBerry::onUpdate(Simulation& simulation) {
   simulation.addToEntities<tags::CanEatItem, tags::HasStatus, LumBerry, internal::tags::RunUpdate>();
-  // simulation.removeFromEntities<tags::CanEatItem, Confusion::Effect, LumBerry, internal::tags::RunUpdate>();
+  // simulation.eraseFromEntities<tags::CanEatItem, Confusion::Effect, LumBerry, internal::tags::RunUpdate>();
   internal::tryEatItem(simulation);
 }
 
@@ -6671,14 +6665,14 @@ void MirrorHerb::Effect::onUse(Simulation& simulation) {
   if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
     simulation.view<mirrorHerbOnUseSingles, Tags<tags::CanUseItem>>();
     internal::runEffectLoop(simulation, internal::tryBoost);
-    simulation.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
+    simulation.eraseFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
   }
   else {
     simulation.view<mirrorHerbSetOrderEvent, Tags<tags::CanUseItem>>();
     pokesim::internal::simulate_turn::runOrderedEvent(simulation, [](Simulation& sim) {
       sim.view<mirrorHerbOnUseDoubles>();
       internal::runEffectLoop(sim, internal::tryBoost);
-      sim.removeFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
+      sim.eraseFromEntities<internal::tags::FromMirrorHerbOrOpportunist>();
     });
   }
 }
@@ -6720,7 +6714,7 @@ void damageByHpDivisor(types::handle handle, stat::Hp hp, types::stat hpDivisor)
 
 void failCurrentHitMove(Simulation& simulation) {
   simulation.view<internal::setFailedActionMove, Tags<tags::FailedCurrentMoveHit>>();
-  simulation.removeFromEntities<tags::FailedCurrentMoveHit>();
+  simulation.eraseFromEntities<tags::FailedCurrentMoveHit>();
 }
 
 void badPoisonOnResidual(types::handle handle, stat::Hp hp, BadPoison::Effect& badPoison) {
@@ -6762,7 +6756,7 @@ void failedOnBeforeMove(types::registry& registry, const CurrentActionMovesAsSou
 
 template <typename... Tags>
 void choiceLockRemove(Simulation& simulation) {
-  simulation.removeFromEntities<ChoiceLock, Tags...>(entt::exclude<item::tags::Choice>);
+  simulation.eraseFromEntities<ChoiceLock, Tags...>(entt::exclude<item::tags::Choice>);
 }
 
 void choiceLockOnDisableMove(types::handle handle, const ChoiceLock& choiceLocked, const MoveSlots& moveSlots) {
@@ -6798,7 +6792,7 @@ void stallOnTryMovePass(types::registry& registry, CurrentActionSource source) {
 void trapperOnSwitchOut(types::handle handle, Trapper trapper, Battle battle) {
   types::entity source = handle.registry()->get<CurrentAction>(battle.val).source;
   if (source == trapper.val) {
-    handle.remove<Trapper, Trapped>();
+    handle.erase<Trapper, Trapped>();
   }
 }
 }  // namespace
@@ -6870,7 +6864,7 @@ void Flinch::onBeforeMove(Simulation& simulation) {
 }
 
 void Flinch::onResidual(Simulation& simulation) {
-  simulation.removeFromEntities<Flinch, tags::ActivePokemon>();
+  simulation.eraseFromEntities<Flinch, tags::ActivePokemon>();
 }
 
 void Stall::onTryMove(Simulation& simulation) {
@@ -6882,7 +6876,7 @@ void Stall::onTryMove(Simulation& simulation) {
     simulation,
     [](Simulation& sim) {
       sim.view<stallOnTryMovePass, Tags<internal::tags::RandomEventCheckPassed>>();
-      sim.removeFromEntities<Stall, internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<Stall, internal::tags::RandomEventCheckFailed>();
       sim.view<internal::setFailedActionMove, Tags<internal::tags::RandomEventCheckFailed>>();
     },
     std::nullopt);
@@ -7153,7 +7147,7 @@ void Defiant::onAfterEachBoost(Simulation& simulation) {
 void Imposter::onSwitchIn(Simulation& simulation) {
   simulation.view<imposterOnSwitchIn, Tags<Imposter, tags::CurrentActionTarget>>(simulation);
   internal::runStartAbilityEvent(simulation);
-  simulation.removeFromEntities<internal::tags::StartAbility>();
+  simulation.eraseFromEntities<internal::tags::StartAbility>();
 }
 
 void LongReach::onModifyMove(Simulation& simulation) {
@@ -7213,13 +7207,13 @@ void Static::onDamagingHit(Simulation& simulation) {
   pokesim::internal::randomBinaryChance(
     simulation,
     [](Simulation& sim) {
-      sim.removeFromEntities<tags::EffectCanSetStatus, pokesim::internal::tags::RandomEventCheckFailed>();
+      sim.eraseFromEntities<tags::EffectCanSetStatus, pokesim::internal::tags::RandomEventCheckFailed>();
     },
     std::nullopt);
 
   internal::setStatus(simulation);
   internal::clearCurrentEffect(simulation);
-  simulation.removeFromEntities<Paralysis, tags::Battle>();
+  simulation.eraseFromEntities<Paralysis, tags::Battle>();
 }
 }  // namespace pokesim::dex
 
@@ -7235,8 +7229,8 @@ struct EmplaceTag {
 };
 
 template <typename Tag>
-struct RemoveTag {
-  static void run(types::registry& registry, types::entity entity) { registry.remove<Tag>(entity); }
+struct EraseTag {
+  static void run(types::registry& registry, types::entity entity) { registry.erase<Tag>(entity); }
 };
 
 template <typename Tag>
@@ -7255,13 +7249,13 @@ void callEmplace(EnumType enumValue, types::handle handle) {
 }
 
 template <typename EnumType>
-void callRemove(EnumType enumValue, types::registry& registry, types::entity entity) {
-  enumToTag<RemoveTag>(enumValue, registry, entity);
+void callErase(EnumType enumValue, types::registry& registry, types::entity entity) {
+  enumToTag<EraseTag>(enumValue, registry, entity);
 }
 
 template <typename EnumType>
-void callRemove(EnumType enumValue, types::handle handle) {
-  callRemove(enumValue, *handle.registry(), handle.entity());
+void callErase(EnumType enumValue, types::handle handle) {
+  callErase(enumValue, *handle.registry(), handle.entity());
 }
 
 template <typename EnumType>
@@ -7300,29 +7294,29 @@ void emplaceTagFromEnum(Status status, types::registry& registry, types::entity 
 void emplaceTagFromEnum(Type type, types::registry& registry, types::entity entity) { callEmplace(type, registry, entity); }
 void emplaceTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callEmplace(volatileCondition, registry, entity); }
 
-void removeTagFromEnum(Ability ability, types::handle handle) { callRemove(ability, handle); }
-void removeTagFromEnum(AbilityProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Item item, types::handle handle) { callRemove(item, handle); }
-void removeTagFromEnum(ItemProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Move move, types::handle handle) { callRemove(move, handle); }
-void removeTagFromEnum(MoveProperty property, types::handle handle) { callRemove(property, handle); }
-void removeTagFromEnum(Nature nature, types::handle handle) { callRemove(nature, handle); }
-void removeTagFromEnum(SideCondition sideCondition, types::handle handle) { callRemove(sideCondition, handle); }
-void removeTagFromEnum(Status status, types::handle handle) { callRemove(status, handle); }
-void removeTagFromEnum(Type type, types::handle handle) { callRemove(type, handle); }
-void removeTagFromEnum(Volatile volatileCondition, types::handle handle) { callRemove(volatileCondition, handle); }
+void eraseTagFromEnum(Ability ability, types::handle handle) { callErase(ability, handle); }
+void eraseTagFromEnum(AbilityProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Item item, types::handle handle) { callErase(item, handle); }
+void eraseTagFromEnum(ItemProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Move move, types::handle handle) { callErase(move, handle); }
+void eraseTagFromEnum(MoveProperty property, types::handle handle) { callErase(property, handle); }
+void eraseTagFromEnum(Nature nature, types::handle handle) { callErase(nature, handle); }
+void eraseTagFromEnum(SideCondition sideCondition, types::handle handle) { callErase(sideCondition, handle); }
+void eraseTagFromEnum(Status status, types::handle handle) { callErase(status, handle); }
+void eraseTagFromEnum(Type type, types::handle handle) { callErase(type, handle); }
+void eraseTagFromEnum(Volatile volatileCondition, types::handle handle) { callErase(volatileCondition, handle); }
 
-void removeTagFromEnum(Ability ability, types::registry& registry, types::entity entity) { callRemove(ability, registry, entity); }
-void removeTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Item item, types::registry& registry, types::entity entity) { callRemove(item, registry, entity); }
-void removeTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Move move, types::registry& registry, types::entity entity) { callRemove(move, registry, entity); }
-void removeTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity) { callRemove(property, registry, entity); }
-void removeTagFromEnum(Nature nature, types::registry& registry, types::entity entity) { callRemove(nature, registry, entity); }
-void removeTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity) { callRemove(sideCondition, registry, entity); }
-void removeTagFromEnum(Status status, types::registry& registry, types::entity entity) { callRemove(status, registry, entity); }
-void removeTagFromEnum(Type type, types::registry& registry, types::entity entity) { callRemove(type, registry, entity); }
-void removeTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callRemove(volatileCondition, registry, entity); }
+void eraseTagFromEnum(Ability ability, types::registry& registry, types::entity entity) { callErase(ability, registry, entity); }
+void eraseTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Item item, types::registry& registry, types::entity entity) { callErase(item, registry, entity); }
+void eraseTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Move move, types::registry& registry, types::entity entity) { callErase(move, registry, entity); }
+void eraseTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity) { callErase(property, registry, entity); }
+void eraseTagFromEnum(Nature nature, types::registry& registry, types::entity entity) { callErase(nature, registry, entity); }
+void eraseTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity) { callErase(sideCondition, registry, entity); }
+void eraseTagFromEnum(Status status, types::registry& registry, types::entity entity) { callErase(status, registry, entity); }
+void eraseTagFromEnum(Type type, types::registry& registry, types::entity entity) { callErase(type, registry, entity); }
+void eraseTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity) { callErase(volatileCondition, registry, entity); }
 
 bool hasTag(Ability ability, types::handle handle) { return callHasTag(ability, handle); }
 bool hasTag(Item item, types::handle handle) { return callHasTag(item, handle); }
@@ -7355,8 +7349,9 @@ void InputSetup::setup(
   types::entity battleEntity, types::entity sourceEntity, types::entity targetEntity, dex::Move move) {
   types::registry& registry = *handle.registry();
 
-  setupActionMoveBuild(registry, battleEntity, sourceEntity, targetEntity, entity(), move, true);
+  setupActionMoveBuild(registry, sourceEntity, targetEntity, entity(), move, true);
 
+  handle.emplace<Battle>(battleEntity);
   handle.emplace<MoveName>(move);
   handle.emplace<pokesim::tags::CurrentMoveHit>();
   handle.emplace<pokesim::tags::CalculateDamage>();
@@ -7409,7 +7404,7 @@ void clearRunVariables(Simulation& simulation) {
     internal::calc_damage::tags::UsesDefAsOffense,
     internal::calc_damage::tags::IgnoresAttackingBoost,
     internal::calc_damage::tags::IgnoresDefendingBoost>();
-  simulation.removeFromEntities<Damage, pokesim::tags::CalculateDamage>();
+  simulation.eraseFromEntities<Damage, pokesim::tags::CalculateDamage>();
 }
 
 void checkForAndApplyStab(
@@ -7673,7 +7668,7 @@ void removeNullifiedMoves(types::handle handle, CurrentActionMoves& moves) {
     movesExtended->val.resize(std::distance(movesExtended->val.begin(), end));
     removedAll = movesExtended->val.empty();
     if (removedAll) {
-      handle.remove<UsedMovesExtended>();
+      handle.erase<UsedMovesExtended>();
     }
   }
 
@@ -7691,16 +7686,16 @@ void removeNullifiedMoves(types::handle handle, CurrentActionMoves& moves) {
   }
 
   if (removeShort) {
-    handle.remove<CurrentActionMoves>();
+    handle.erase<CurrentActionMoves>();
   }
   removedAll &= removeShort;
 
   if (removedAll) {
     if constexpr (ForAttacker) {
-      handle.remove<tags::Attacker>();
+      handle.erase<tags::Attacker>();
     }
     else {
-      handle.remove<tags::Defender>();
+      handle.erase<tags::Defender>();
     }
   }
 }
@@ -7738,7 +7733,7 @@ void modifyMoves(Simulation& simulation) {
     "be modified needs to change.");
 
   moveFilter.template addToSelected<tags::IgnoredStatusMove, move::tags::Status>();
-  simulation.removeFromEntities<pokesim::tags::CurrentMoveHit, tags::IgnoredStatusMove>();
+  simulation.eraseFromEntities<pokesim::tags::CurrentMoveHit, tags::IgnoredStatusMove>();
 
   // ModifyType
   internal::runModifyMove(simulation);
@@ -7763,7 +7758,7 @@ void modifyMoves(Simulation& simulation) {
     return;
   }
 
-  simulation.removeFromEntities<pokesim::tags::CurrentMoveHit, tags::DefenderImmune>();
+  simulation.eraseFromEntities<pokesim::tags::CurrentMoveHit, tags::DefenderImmune>();
 
   simulation.view<removeNullifiedMoves<CurrentActionMovesAsSource>>();
   simulation.view<removeNullifiedMoves<CurrentActionMovesAsTarget>>();
@@ -7811,7 +7806,7 @@ void applySideDamageRollOptions(Simulation& simulation) {
 
   if (damageRollOptions.sidesMatch()) {
     moveFilter.template addToSelected<internal::tags::ApplySideDamageRollOptions>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP1());
     }
@@ -7823,13 +7818,13 @@ void applySideDamageRollOptions(Simulation& simulation) {
         noKoChanceCalculation,
         successiveUseEffectsInKoCalculation);
     }
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions>();
   }
   else {
     moveFilter.template view<setDefendingSide>();
 
     simulation.addToEntities<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P1Defending>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP1());
     }
@@ -7844,7 +7839,7 @@ void applySideDamageRollOptions(Simulation& simulation) {
     simulation.registry.clear<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P1Defending>();
 
     simulation.addToEntities<internal::tags::ApplySideDamageRollOptions, internal::calc_damage::tags::P2Defending>();
-    simulation.removeFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
+    simulation.eraseFromEntities<internal::tags::ApplySideDamageRollOptions, move::tags::Status>();
     if constexpr (onlyPassDamageRoll) {
       ApplyDamageRollKind(simulation, damageRollOptions.getP2());
     }
@@ -7883,10 +7878,10 @@ void setIfMoveCrits(Simulation& simulation, DamageRollKind damageRollKind) {
 
     simulation.view<assignCritChanceDivisor>(
       simulation.pokedex().getStaticValue<MechanicConstants::CRIT_CHANCE_DIVISORS>());
-    simulation.removeFromEntities<calc_damage::CritStage>();
+    simulation.eraseFromEntities<calc_damage::CritStage>();
 
     internal::simulate_turn::setIfMoveCrits(simulation);
-    simulation.removeFromEntities<CritChanceDivisor>();
+    simulation.eraseFromEntities<CritChanceDivisor>();
   }
 }
 
@@ -8029,7 +8024,7 @@ void setUnboostedStat(Simulation& simulation) {
     moveFilter.view<resetEffectiveAndDefendingStat<EffectiveStat>, Tags<IgnoresBoostTag, UsesStatTag>>();
   }
 
-  simulation.removeFromEntities<internal::calc_damage::RealEffectiveStat>();
+  simulation.eraseFromEntities<internal::calc_damage::RealEffectiveStat>();
 }
 
 void setDamageFormulaVariables(Simulation& simulation) {
@@ -8145,7 +8140,7 @@ void updateTotalDamageOverUses(
   totalDamageDoneOverUses.uses++;
 
   if (finishedFindingUses) {
-    moveHandle.remove<internal::calc_damage::TotalDamageDoneOverUses>();
+    moveHandle.erase<internal::calc_damage::TotalDamageDoneOverUses>();
   }
 }
 
@@ -8174,7 +8169,7 @@ void usesUntilKoFromSuccessiveUseEffects(Simulation& simulation) {
 
     setDamageRollModifiers(simulation);
     simulation.view<updateTotalDamageOverUses>(simulation.pokedex());
-    simulation.removeFromEntities<internal::calc_damage::tags::NextSuccessiveUseMayChangeDamage>();
+    simulation.eraseFromEntities<internal::calc_damage::tags::NextSuccessiveUseMayChangeDamage>();
 
     iterations++;
   }
@@ -8227,7 +8222,7 @@ void run(Simulation& simulation) {
   calcDamage(simulation);
 
   debugChecks.checkOutputs();
-  simulation.removeFromEntities<pokesim::tags::CalculateDamage>();
+  simulation.eraseFromEntities<pokesim::tags::CalculateDamage>();
 }
 }  // namespace pokesim::calc_damage
 
@@ -8463,6 +8458,7 @@ void BattleStateSetup::setRecycledAction(types::entity recycledAction, types::en
   registry.emplace<pokesim::tags::RecycledAction>(recycledAction);
 
   handle.emplace<RecycledActionMove>(recycledActionMove);
+  registry.emplace<Battle>(recycledActionMove, entity());
   registry.emplace<pokesim::tags::RecycledActionMove>(recycledActionMove);
 }
 
@@ -8472,9 +8468,11 @@ void BattleStateSetup::setAddedRecycledActionMoves(
 
   handle.emplace<AddedRecycledActionMove1>(addedRecycledActionMove1);
   registry.emplace<pokesim::tags::AddedRecycledActionMove1>(addedRecycledActionMove1);
+  registry.emplace<Battle>(addedRecycledActionMove1, entity());
 
   handle.emplace<AddedRecycledActionMove2>(addedRecycledActionMove2);
   registry.emplace<pokesim::tags::AddedRecycledActionMove2>(addedRecycledActionMove2);
+  registry.emplace<Battle>(addedRecycledActionMove2, entity());
 }
 
 void BattleStateSetup::setAutoID() {
@@ -8595,18 +8593,18 @@ struct RemoveItem {
   struct hasEffect<T, std::void_t<decltype(T::Effect::name)>> : std::true_type {};
 
   static void run(Simulation& simulation) {
-    simulation.removeFromEntities<ItemTag, SelectionTag>();
+    simulation.eraseFromEntities<ItemTag, SelectionTag>();
     if constexpr (hasEffect<ItemTag>::value) {
-      simulation.removeFromEntities<typename ItemTag::Effect, SelectionTag>();
+      simulation.eraseFromEntities<typename ItemTag::Effect, SelectionTag>();
     }
   }
 };
 
 template <typename Tag>
-struct RemoveIfHas {
+struct EraseIfHas {
   static bool run(types::handle handle) {
     if (handle.all_of<Tag>()) {
-      handle.remove<Tag>();
+      handle.erase<Tag>();
       return true;
     }
     return false;
@@ -8618,8 +8616,9 @@ void removeItemComponents(Simulation& simulation) {
   dex::forEachItem<RemoveItem, SelectionTag>(simulation.pokedex(), simulation);
   simulation.view<checkIfRemoveFromActiveWithUpdateEvents, Tags<SelectionTag>>();
   auto view = simulation.registry.view<SelectionTag>();
-  simulation.registry.remove<pokesim::tags::HasItem, item::tags::Choice, item::tags::Berry>(view.begin(), view.end());
-  simulation.removeFromEntities<SelectionTag>();
+  simulation.registry.erase<pokesim::tags::HasItem>(view.begin(), view.end());
+  simulation.registry.remove<item::tags::Choice, item::tags::Berry>(view.begin(), view.end());
+  simulation.eraseFromEntities<SelectionTag>();
 }
 
 void resetEffectiveAtk(stat::Atk atk, stat::EffectiveAtk& effectiveAtk) {
@@ -8658,7 +8657,7 @@ void boostStat(types::registry& registry, CurrentEffectTarget target, BoostType&
     }
   }
   if (currentBoost.val == Constants::PokemonStatBoost::DEFAULT) {
-    registry.remove<BoostType>(target.val);
+    registry.erase<BoostType>(target.val);
   }
 }
 
@@ -8684,14 +8683,14 @@ template <typename StatusType>
 struct CheckIfStatusIsSettable {
   static void run(Simulation& simulation) {
     simulation.addToEntities<pokesim::tags::EffectCanSetStatus, StatusType, CurrentEffectSource, CurrentEffectTarget>();
-    simulation.view<checkIfTargetHasStatus, Tags<StatusType>>();
-    simulation.view<checkTypeStatusImmunity, Tags<StatusType>>(simulation.pokedex());
+    simulation.view<checkIfTargetHasStatus, Tags<StatusType, pokesim::tags::EffectCanSetStatus>>();
+    simulation.view<checkTypeStatusImmunity, Tags<StatusType, pokesim::tags::EffectCanSetStatus>>(simulation.pokedex());
     runStatusImmunityEvent<StatusType>(simulation);
   }
 
   static void checkIfTargetHasStatus(types::handle handle, CurrentEffectTarget target) {
     if (handle.registry()->all_of<pokesim::tags::HasStatus>(target.val)) {
-      handle.remove<pokesim::tags::EffectCanSetStatus>();
+      handle.erase<pokesim::tags::EffectCanSetStatus>();
     }
   }
 
@@ -8699,7 +8698,7 @@ struct CheckIfStatusIsSettable {
     SpeciesTypes types = handle.registry()->get<SpeciesTypes>(target.val);
     for (dex::Type type : types.val) {
       if (pokedex.getStaticValue<StatusType::isTypeImmune>(type)) {
-        handle.remove<pokesim::tags::EffectCanSetStatus>();
+        handle.erase<pokesim::tags::EffectCanSetStatus>();
         return;
       }
     }
@@ -8707,9 +8706,9 @@ struct CheckIfStatusIsSettable {
 };
 
 template <typename StatusType>
-struct RemoveNotSettableStatus {
+struct EraseNotSettableStatus {
   static void run(Simulation& simulation) {
-    simulation.removeFromEntities<StatusType, CurrentEffectSource, CurrentEffectTarget>(
+    simulation.eraseFromEntities<StatusType, CurrentEffectSource, CurrentEffectTarget>(
       entt::exclude<pokesim::tags::EffectCanSetStatus>);
   }
 };
@@ -8746,10 +8745,10 @@ void setAllUpdateStats(types::handle handle) {
   handle.emplace<pokesim::tags::SpeStatUpdateRequired>();
 }
 
-void changeForFormChange(types::handle handle, dex::Species newSpecies, const Pokedex& pokedex) {
-  auto [sourceSpecies, sourceTypes, level, evs, ivs, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
-    handle.get<SpeciesName, SpeciesTypes, Level, Evs, Ivs, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
-
+void changeForFormChange(
+  types::handle handle, dex::Species newSpecies, SpeciesName& sourceSpecies, SpeciesTypes& sourceTypes, Level level,
+  Evs evs, Ivs ivs, stat::Atk& sourceAtk, stat::Def& sourceDef, stat::Spa& sourceSpa, stat::Spd& sourceSpd,
+  stat::Spe& sourceSpe, const Pokedex& pokedex) {
   auto [baseStats, newTypes] = pokedex.getSpeciesData<BaseStats, SpeciesTypes>(newSpecies);
   sourceSpecies.val = newSpecies;
   sourceTypes = newTypes;
@@ -8796,9 +8795,24 @@ struct SetVolatileCondition {
 };
 
 void revertTemporaryFormChange(
-  types::handle handle, TemporaryFormChangedFrom temporaryFormChangedFrom, const Pokedex& pokedex) {
-  changeForFormChange(handle, temporaryFormChangedFrom.val, pokedex);
-  handle.remove<TemporaryFormChangedFrom>();
+  types::handle handle, TemporaryFormChangedFrom temporaryFormChangedFrom, SpeciesName& sourceSpecies,
+  SpeciesTypes& sourceTypes, Level level, Evs evs, Ivs ivs, stat::Atk& sourceAtk, stat::Def& sourceDef,
+  stat::Spa& sourceSpa, stat::Spd& sourceSpd, stat::Spe& sourceSpe, const Pokedex& pokedex) {
+  changeForFormChange(
+    handle,
+    temporaryFormChangedFrom.val,
+    sourceSpecies,
+    sourceTypes,
+    level,
+    evs,
+    ivs,
+    sourceAtk,
+    sourceDef,
+    sourceSpa,
+    sourceSpd,
+    sourceSpe,
+    pokedex);
+  handle.erase<TemporaryFormChangedFrom>();
 }
 
 void revertTransform(
@@ -8808,7 +8822,7 @@ void revertTransform(
   species.val = transformedFrom.species;
   moves.val = transformedFrom.moves;
 
-  pokedex.forEachLoadedAbility([&handle](dex::Ability ability) { dex::enumToTag<RemoveIfHas>(ability, handle); });
+  pokedex.forEachLoadedAbility([&handle](dex::Ability ability) { dex::enumToTag<EraseIfHas>(ability, handle); });
   dex::emplaceTagFromEnum(transformedFrom.ability, handle);
 
   types = pokedex.getSpeciesData<SpeciesTypes>(species.val);
@@ -8896,7 +8910,7 @@ void checkIfCanRemoveItem(Simulation& simulation) {
 void removeItem(Simulation& simulation) {
   simulation.addToEntities<tags::RemoveItem, pokesim::tags::CanRemoveItem>();
   runRemoveItemEvent(simulation);
-  simulation.removeFromEntities<tags::RemoveItem>();
+  simulation.eraseFromEntities<tags::RemoveItem>();
 
   removeItemComponents<pokesim::tags::CanRemoveItem>(simulation);
 }
@@ -8911,7 +8925,10 @@ void checkIfCanSetStatus(Simulation& simulation) {
 }
 
 void setStatus(Simulation& simulation) {
-  dex::forEachStatus<RemoveNotSettableStatus>(simulation);
+  if (simulation.hasNone<pokesim::tags::EffectCanSetStatus>()) {
+    return;
+  }
+  dex::forEachStatus<EraseNotSettableStatus>(simulation);
   dex::forEachStatus<SetEffectTargetStatus>(simulation);
 
   runStartSleep(simulation);
@@ -8919,7 +8936,7 @@ void setStatus(Simulation& simulation) {
   runStartFreeze(simulation);
 
   runAfterSetStatusEvent(simulation);
-  simulation.removeFromEntities<pokesim::tags::EffectCanSetStatus>();
+  simulation.eraseFromEntities<pokesim::tags::EffectCanSetStatus>();
 }
 
 void trySetStatus(Simulation& simulation) {
@@ -8928,15 +8945,9 @@ void trySetStatus(Simulation& simulation) {
 }
 
 void clearStatus(types::handle pokemonHandle) {
-  pokemonHandle.remove<
-    pokesim::tags::HasStatus,
-    dex::BadPoison,
-    dex::BadPoison::Effect,
-    dex::Burn,
-    dex::Freeze,
-    dex::Paralysis,
-    dex::Poison,
-    dex::Sleep>();
+  pokemonHandle.erase<pokesim::tags::HasStatus>();
+  pokemonHandle
+    .remove<dex::BadPoison, dex::BadPoison::Effect, dex::Burn, dex::Freeze, dex::Paralysis, dex::Poison, dex::Sleep>();
 }
 
 void setVolatile(Simulation& simulation) {
@@ -9027,7 +9038,22 @@ void trap(types::handle handle, SpeciesTypes types, const Pokedex& pokedex) {
 
 void temporaryFormChange(types::handle handle, SpeciesName species, dex::Species newSpecies, const Pokedex& pokedex) {
   (void)handle.get_or_emplace<TemporaryFormChangedFrom>(species.val);
-  changeForFormChange(handle, newSpecies, pokedex);
+  auto [sourceSpecies, sourceTypes, level, evs, ivs, sourceAtk, sourceDef, sourceSpa, sourceSpd, sourceSpe] =
+    handle.get<SpeciesName, SpeciesTypes, Level, Evs, Ivs, stat::Atk, stat::Def, stat::Spa, stat::Spd, stat::Spe>();
+  changeForFormChange(
+    handle,
+    newSpecies,
+    sourceSpecies,
+    sourceTypes,
+    level,
+    evs,
+    ivs,
+    sourceAtk,
+    sourceDef,
+    sourceSpa,
+    sourceSpd,
+    sourceSpe,
+    pokedex);
 }
 
 void transformInto(types::handle transformerHandle, types::entity transformingInto, const Pokedex& pokedex) {
@@ -9047,7 +9073,7 @@ void transformInto(types::handle transformerHandle, types::entity transformingIn
   dex::Ability targetAbility = dex::Ability::NO_ABILITY;
   pokedex.forEachLoadedAbility(
     [&transformerHandle, &transformingIntoHandle, &sourceAbility, &targetAbility](dex::Ability ability) {
-      if (dex::enumToTag<RemoveIfHas>(ability, transformerHandle)) {
+      if (dex::enumToTag<EraseIfHas>(ability, transformerHandle)) {
         sourceAbility = ability;
       }
       if (dex::hasTag(ability, transformingIntoHandle)) {
@@ -9210,7 +9236,7 @@ bool removeFailedMoveFromSource(types::registry& registry, types::entity moveEnt
   moves->val.unordered_remove(moveEntity);
 
   if (moves->val.empty()) {
-    registry.remove<pokesim::tags::CurrentActionSource, CurrentActionMovesAsSource>(source);
+    registry.erase<pokesim::tags::CurrentActionSource, CurrentActionMovesAsSource>(source);
     registry.emplace<pokesim::tags::FailedCurrentActionSource>(source);
     return true;
   }
@@ -9223,7 +9249,7 @@ void removeFailedMoveFromTarget(types::registry& registry, types::entity target)
     "This function is only meant for simulate turn and the "
     "non-extended version of target moves.");
 
-  registry.remove<pokesim::tags::CurrentActionTarget, CurrentActionMovesAsTarget>(target);
+  registry.erase<pokesim::tags::CurrentActionTarget, CurrentActionMovesAsTarget>(target);
   registry.emplace<pokesim::tags::FailedCurrentActionTarget>(target);
 }
 
@@ -9260,7 +9286,7 @@ void clearEffectComponents(types::registry& registry, const View& view) {
 
 template <typename View>
 void clearActionMoveComponents(types::registry& registry, const View& view) {
-  clearEffectComponents<pokesim::tags::SimulateTurn, Battle, TypeName>(registry, view);
+  clearEffectComponents<pokesim::tags::SimulateTurn, TypeName>(registry, view);
 }
 
 template <typename MoveTag>
@@ -9301,7 +9327,7 @@ void setNextInEffectStack(types::handle handle, EffectStack& effectStack) {
 
   effectStack.val.pop_back();
   if (effectStack.val.empty()) {
-    handle.remove<EffectStack>();
+    handle.erase<EffectStack>();
   }
 }
 }  // namespace
@@ -9395,7 +9421,7 @@ void setCurrentActionMoveTarget(
     action.targets.push_back(targetEntity);
   }
   else {
-    registry.remove<pokesim::tags::CurrentActionSource>(action.source);
+    registry.erase<pokesim::tags::CurrentActionSource>(action.source);
   }
 }
 
@@ -9408,17 +9434,13 @@ void setFailedActionMove(
   bool removedAllMoves = removeFailedMoveFromSource(registry, moveHandle.entity(), source.val);
   removeFailedMoveFromTarget(registry, target.val);
 
-  moveHandle.remove<
-    pokesim::tags::CurrentActionMove,
-    pokesim::tags::CurrentMoveHit,
-    CurrentActionSource,
-    CurrentActionTarget>();
+  moveHandle.remove<pokesim::tags::CurrentMoveHit>();
+  moveHandle.erase<pokesim::tags::CurrentActionMove, CurrentActionSource, CurrentActionTarget>();
   moveHandle.emplace<pokesim::tags::FailedCurrentActionMove>();
   moveHandle.emplace<FailedCurrentActionSource>(source.val);
   moveHandle.emplace<FailedCurrentActionTarget>(target.val);
 
   if (removedAllMoves) {
-    registry.remove<CurrentActionTarget>(battle.val);
     registry.emplace<FailedCurrentActionSource>(battle.val, source.val);
     registry.emplace<FailedCurrentActionTarget>(battle.val, target.val);
   }
@@ -9473,8 +9495,7 @@ void clearMoveAction(Simulation& simulation) {
   clearActionMoveComponents(registry, failedActionMoves);
   registry.clear<pokesim::tags::CurrentActionMove, pokesim::tags::FailedCurrentActionMove>();
 
-  auto battles = registry.view<pokesim::tags::Battle>();
-  registry.remove<MoveName>(battles.begin(), battles.end());
+  simulation.eraseFromEntities<MoveName, pokesim::tags::Battle>();
 }
 
 void clearSwitchAction(Simulation& simulation) {
@@ -9487,6 +9508,9 @@ void trySetTerrainFromEffect(Simulation&) {}
 void trySetPseudoWeatherFromEffect(Simulation&) {}
 
 void runEffect(Simulation& simulation) {
+  if (simulation.hasNone<CurrentEffectSource>()) {
+    return;
+  }
   tryBoost(simulation);
   trySetStatus(simulation);
   setVolatile(simulation);
@@ -9560,7 +9584,7 @@ void removeFromActiveWithUpdateEvents(types::handle pokemonHandle, Battle battle
 
   activeWithUpdateEvents->val.unordered_remove(pokemonHandle.entity());
   if (activeWithUpdateEvents->val.empty()) {
-    registry.remove<ActiveWithUpdateEvents>(battle.val);
+    registry.erase<ActiveWithUpdateEvents>(battle.val);
   }
 }
 
@@ -9767,12 +9791,11 @@ types::moveSlotIndex moveToMoveSlot(const MoveSlots& moveSlots, dex::Move move) 
 
 namespace internal {
 void setupActionMoveBuild(
-  types::registry& registry, types::entity battleEntity, types::entity sourceEntity, types::entity targetEntity,
-  types::entity actionMoveEntity, dex::Move move, bool useExtended) {
+  types::registry& registry, types::entity sourceEntity, types::entity targetEntity, types::entity actionMoveEntity,
+  dex::Move move, bool useExtended) {
   types::handle actionMoveHandle{registry, actionMoveEntity};
 
   dex::emplaceTagFromEnum(move, actionMoveHandle);
-  actionMoveHandle.emplace<Battle>(battleEntity);
   actionMoveHandle.emplace<CurrentActionSource>(sourceEntity);
   actionMoveHandle.emplace<CurrentActionTarget>(targetEntity);
   actionMoveHandle.emplace<pokesim::internal::tags::BuildActionMove>();
@@ -10108,7 +10131,9 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   registry.clear<CloneTo, tags::CloneFrom>();
 
   for (const auto& [originalBattle, clonedBattles] : battleMap) {
-    registry.remove<ParentBattle>(clonedBattles.begin(), clonedBattles.end());
+    if (registry.all_of<ParentBattle>(originalBattle)) {
+      registry.erase<ParentBattle>(clonedBattles.begin(), clonedBattles.end());
+    }
     registry.insert<ParentBattle>(clonedBattles.begin(), clonedBattles.end(), {originalBattle});
     if (!registry.all_of<RootBattle>(originalBattle)) {
       registry.insert<RootBattle>(clonedBattles.begin(), clonedBattles.end(), {originalBattle});
@@ -10117,7 +10142,9 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
 
 #ifdef POKESIM_TEST_CHECK_UTILITIES
   for (const auto& [src, destinations] : entityMap) {
-    registry.remove<debug::ParentEntity>(destinations.begin(), destinations.end());
+    if (registry.all_of<debug::ParentEntity>(src)) {
+      registry.erase<debug::ParentEntity>(destinations.begin(), destinations.end());
+    }
     registry.insert<debug::ParentEntity>(destinations.begin(), destinations.end(), {src});
   }
 #endif
@@ -10457,8 +10484,9 @@ types::entity createAnalyzeEffectMove(
   types::entity defenderEntity) {
   types::entity moveEntity = registry.create();
 
-  internal::setupActionMoveBuild(registry, battleEntity, attackerEntity, defenderEntity, moveEntity, move, true);
+  internal::setupActionMoveBuild(registry, attackerEntity, defenderEntity, moveEntity, move, true);
 
+  registry.emplace<Battle>(moveEntity, battleEntity);
   registry.emplace<MoveName>(moveEntity, move);
   registry.emplace<pokesim::tags::CurrentMoveHit>(moveEntity);
   registry.emplace<pokesim::tags::AnalyzeEffect>(moveEntity);
@@ -10599,7 +10627,7 @@ void createAppliedEffectBattles(Simulation& simulation) {
   simulation.view<createOneCalculationMovePair, Tags<>, entt::exclude_t<OriginalInputEntities, tags::IgnoredInput>>();
   simulation.view<createTwoCalculationsMovePair>();
   simulation.pokedex().buildMoves(simulation.registry);
-  simulation.removeFromEntities<pokesim::internal::tags::BuildActionMove>();
+  simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
 }
 
 void applyPseudoWeatherEffect(types::handle, Battle, PseudoWeatherName) {}
@@ -10614,7 +10642,10 @@ void applySideConditionEffect(types::handle inputHandle, EffectTarget effectTarg
   EffectPresentCheck statusCheck = hasSideEffect(registry, effectTarget, effect.val);
   Side effectSide = registry.get<Side>(effectTarget.val);
 
-  dex::removeTagFromEnum(effect.val, registry, effectSide.val);
+  if (statusCheck != EffectPresentCheck::NOT_PRESENT) {
+    dex::eraseTagFromEnum(effect.val, registry, effectSide.val);
+  }
+
   if (statusCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
     setInvertFinalAnswer(inputHandle);
   }
@@ -10628,7 +10659,10 @@ void applyStatusEffect(types::handle inputHandle, EffectTarget effectTarget, Sta
 
   EffectPresentCheck statusCheck = hasStatusEffect(registry, effectTarget, effect);
   types::handle pokemonHandle{registry, effectTarget.val};
-  internal::clearStatus(pokemonHandle);
+  if (statusCheck != EffectPresentCheck::NOT_PRESENT) {
+    internal::clearStatus(pokemonHandle);
+  }
+
   if (statusCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
     setInvertFinalAnswer(inputHandle);
   }
@@ -10645,7 +10679,7 @@ void applyBoostEffect(types::handle inputHandle, EffectTarget effectTarget, Boos
 
   EffectPresentCheck boostCheck = hasBoostEffect(registry, effectTarget, effect);
   if (boostCheck == EffectPresentCheck::PRESENT_AND_APPLIED) {
-    registry.remove<BoostType>(effectTarget.val);
+    registry.erase<BoostType>(effectTarget.val);
     setInvertFinalAnswer(inputHandle);
   }
   else {
@@ -10784,7 +10818,7 @@ void run(Simulation& simulation) {
   analyzeEffect(simulation);
 
   debugChecks.checkOutputs();
-  simulation.removeFromEntities<pokesim::tags::AnalyzeEffect>();
+  simulation.eraseFromEntities<pokesim::tags::AnalyzeEffect>();
 }
 }  // namespace pokesim::analyze_effect
 

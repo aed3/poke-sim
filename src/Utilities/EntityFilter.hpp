@@ -77,8 +77,8 @@ struct EntityFilter {
   }
 
   template <typename Type, typename... ViewComponents, typename... ExcludeComponents>
-  void removeFromSelected(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
-    simulation->removeFromEntities<Type, SelectionTag, OtherSelectionTags..., ViewComponents...>(exclude);
+  void eraseFromSelected(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
+    simulation->eraseFromEntities<Type, SelectionTag, OtherSelectionTags..., ViewComponents...>(exclude);
   }
 
  private:

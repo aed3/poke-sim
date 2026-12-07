@@ -121,7 +121,7 @@ TEST_CASE(
     allySwitchUser = allySwitchUser == Slot::P1A ? Slot::P1B : Slot::P1A;
     idealProbability *= succeedProbability;
     keptBattle = allySwitchPassed.battle;
-    registry.remove<tags::SimulateTurn>(allySwitchFailed.battle);
+    registry.erase<tags::SimulateTurn>(allySwitchFailed.battle);
   }
 
   test.applyDecision(

@@ -76,8 +76,8 @@ void emplaceTagFromEnum(Volatile volatileCondition, types::handle handle);
 void emplaceTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(Volatile volatileCondition, types::handle handle);
-void removeTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Volatile volatileCondition, types::handle handle);
+void eraseTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the move's tag
 bool hasTag(Volatile volatileCondition, types::handle handle);

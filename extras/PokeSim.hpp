@@ -18247,6 +18247,7 @@ class fixedMemoryVector : private std::array<Type, Size> {
   }
 
   void push_back(const Type& value) {
+    POKESIM_REQUIRE(used < max_size(), "Setting value that would be out of bounds.");
     base::at(used) = value;
     used++;
   }
@@ -18280,6 +18281,7 @@ class fixedMemoryVector : private std::array<Type, Size> {
 
   template <class... Args>
   Type& emplace_back(const Args&... args) {
+    POKESIM_REQUIRE(used < max_size(), "Setting value that would be out of bounds.");
     Type& newValue = base::at(used) = {args...};
     used++;
     return newValue;
@@ -23836,8 +23838,8 @@ void emplaceTagFromEnum(Item item, types::handle handle);
 void emplaceTagFromEnum(Item item, types::registry& registry, types::entity entity);
 
 // Removes an item's tag to a handle
-void removeTagFromEnum(Item item, types::handle handle);
-void removeTagFromEnum(Item item, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Item item, types::handle handle);
+void eraseTagFromEnum(Item item, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the item's tag
 bool hasTag(Item item, types::handle handle);
@@ -23903,8 +23905,8 @@ void emplaceTagFromEnum(Status status, types::handle handle);
 void emplaceTagFromEnum(Status status, types::registry& registry, types::entity entity);
 
 // Removes a status' tag to a handle
-void removeTagFromEnum(Status status, types::handle handle);
-void removeTagFromEnum(Status status, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Status status, types::handle handle);
+void eraseTagFromEnum(Status status, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the status' tag
 bool hasTag(Status status, types::handle handle);
@@ -27805,7 +27807,7 @@ class Simulation {
       sizeof...(ExcludeComponents) == 1 && !std::conjunction_v<std::is_same<Component, ExcludeComponents>...>) {
       auto view = registry.view<ViewComponents...>();
       registry.insert<Component>(view.begin(), view.end(), args...);
-      (removeFromEntities<Component, ViewComponents..., ExcludeComponents>(), ...);
+      (eraseFromEntities<Component, ViewComponents..., ExcludeComponents>(), ...);
     }
     else {
       auto view = registry.view<ViewComponents...>(exclude);
@@ -27814,13 +27816,13 @@ class Simulation {
   }
 
   template <typename Component, typename... ViewComponents, typename... ExcludeComponents>
-  void removeFromEntities(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
+  void eraseFromEntities(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
     if constexpr (sizeof...(ViewComponents) == 0 && sizeof...(ExcludeComponents) == 0) {
       registry.clear<Component>();
     }
     else {
       auto view = registry.view<Component, ViewComponents...>(exclude);
-      registry.remove<Component>(view.begin(), view.end());
+      registry.erase<Component>(view.begin(), view.end());
     }
   }
 };
@@ -27895,8 +27897,8 @@ void emplaceTagFromEnum(Ability ability, types::handle handle);
 void emplaceTagFromEnum(Ability ability, types::registry& registry, types::entity entity);
 
 // Removes an ability's tag to a handle
-void removeTagFromEnum(Ability ability, types::handle handle);
-void removeTagFromEnum(Ability ability, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Ability ability, types::handle handle);
+void eraseTagFromEnum(Ability ability, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the ability's tag
 bool hasTag(Ability ability, types::handle handle);
@@ -27971,8 +27973,8 @@ void emplaceTagFromEnum(Nature nature, types::handle handle);
 void emplaceTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(Nature nature, types::handle handle);
-void removeTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Nature nature, types::handle handle);
+void eraseTagFromEnum(Nature nature, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the move's tag
 bool hasTag(Nature nature, types::handle handle);
@@ -29068,10 +29070,10 @@ bool constexpr useChanceStack(const Simulation& simulation) {
 template <typename... ViewComponents, typename... ExcludeComponents>
 void removeRandomBinaryChanceComponents(Simulation& simulation, entt::exclude_t<ExcludeComponents...> exclude = {}) {
   if (useChanceStack(simulation)) {
-    simulation.removeFromEntities<RandomBinaryProbabilityStack, ViewComponents...>(exclude);
+    simulation.eraseFromEntities<RandomBinaryProbabilityStack, ViewComponents...>(exclude);
   }
   else {
-    simulation.removeFromEntities<RandomBinaryProbability, ViewComponents...>(exclude);
+    simulation.eraseFromEntities<RandomBinaryProbability, ViewComponents...>(exclude);
   }
 }
 }  // namespace pokesim::internal
@@ -29290,8 +29292,8 @@ struct EntityFilter {
   }
 
   template <typename Type, typename... ViewComponents, typename... ExcludeComponents>
-  void removeFromSelected(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
-    simulation->removeFromEntities<Type, SelectionTag, OtherSelectionTags..., ViewComponents...>(exclude);
+  void eraseFromSelected(entt::exclude_t<ExcludeComponents...> exclude = entt::exclude_t{}) {
+    simulation->eraseFromEntities<Type, SelectionTag, OtherSelectionTags..., ViewComponents...>(exclude);
   }
 
  private:
@@ -29316,8 +29318,8 @@ void deleteClones(types::registry& registry);
 
 namespace pokesim::internal {
 void setupActionMoveBuild(
-  types::registry& registry, types::entity battleEntity, types::entity sourceEntity, types::entity targetEntity,
-  types::entity actionMoveEntity, dex::Move move, bool useExtended);
+  types::registry& registry, types::entity sourceEntity, types::entity targetEntity, types::entity actionMoveEntity,
+  dex::Move move, bool useExtended);
 
 template <
   template <typename, typename...> typename RunStruct, typename TagContainer = Tags<>,
@@ -29534,6 +29536,9 @@ struct Checks : pokesim::debug::Checks {
     EntityHolder currentAction = registry->get<EntityHolder>(currentEntity);
 
     blankRegistry.emplace<Tag>(idealAction);
+    if constexpr (!std::is_same_v<pokesim::tags::RecycledAction, Tag>) {
+      blankRegistry.emplace<Battle>(idealAction, currentEntity);
+    }
     pokesim::debug::hasSameComponents(*registry, currentAction.val, blankRegistry, idealAction);
   }
 
@@ -29839,8 +29844,8 @@ void emplaceTagFromEnum(Type type, types::handle handle);
 void emplaceTagFromEnum(Type type, types::registry& registry, types::entity entity);
 
 // Removes a type's tag to a handle
-void removeTagFromEnum(Type type, types::handle handle);
-void removeTagFromEnum(Type type, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Type type, types::handle handle);
+void eraseTagFromEnum(Type type, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the type's tag
 bool hasTag(Type type, types::handle handle);
@@ -29931,8 +29936,8 @@ void emplaceTagFromEnum(Move move, types::handle handle);
 void emplaceTagFromEnum(Move move, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(Move move, types::handle handle);
-void removeTagFromEnum(Move move, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Move move, types::handle handle);
+void eraseTagFromEnum(Move move, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the move's tag
 bool hasTag(Move move, types::handle handle);
@@ -30000,8 +30005,8 @@ void emplaceTagFromEnum(MoveProperty property, types::handle handle);
 void emplaceTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(MoveProperty property, types::handle handle);
-void removeTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(MoveProperty property, types::handle handle);
+void eraseTagFromEnum(MoveProperty property, types::registry& registry, types::entity entity);
 }  // namespace pokesim::dex
 
 //////////// END OF src/Pokedex/EnumToTag/MovePropertyEnumToTag.hpp ////////////
@@ -30053,8 +30058,8 @@ void emplaceTagFromEnum(SideCondition sideCondition, types::handle handle);
 void emplaceTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
 
 // Assigns a side condition's tag to a handle
-void removeTagFromEnum(SideCondition sideCondition, types::handle handle);
-void removeTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(SideCondition sideCondition, types::handle handle);
+void eraseTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the sideCondition' tag
 bool hasTag(SideCondition sideCondition, types::handle handle);
@@ -30126,8 +30131,8 @@ void emplaceTagFromEnum(Volatile volatileCondition, types::handle handle);
 void emplaceTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
 
 // Removes a move's tag to a handle
-void removeTagFromEnum(Volatile volatileCondition, types::handle handle);
-void removeTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(Volatile volatileCondition, types::handle handle);
+void eraseTagFromEnum(Volatile volatileCondition, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the move's tag
 bool hasTag(Volatile volatileCondition, types::handle handle);
@@ -30183,8 +30188,8 @@ void emplaceTagFromEnum(ItemProperty property, types::handle handle);
 void emplaceTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
 
 // Removes an item's tag to a handle
-void removeTagFromEnum(ItemProperty property, types::handle handle);
-void removeTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(ItemProperty property, types::handle handle);
+void eraseTagFromEnum(ItemProperty property, types::registry& registry, types::entity entity);
 }  // namespace pokesim::dex
 
 //////////// END OF src/Pokedex/EnumToTag/ItemPropertyEnumToTag.hpp ////////////
@@ -30248,8 +30253,8 @@ void emplaceTagFromEnum(AbilityProperty property, types::handle handle);
 void emplaceTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity);
 
 // Removes an ability's tag to a handle
-void removeTagFromEnum(AbilityProperty property, types::handle handle);
-void removeTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(AbilityProperty property, types::handle handle);
+void eraseTagFromEnum(AbilityProperty property, types::registry& registry, types::entity entity);
 }  // namespace pokesim::dex
 
 ////////// END OF src/Pokedex/EnumToTag/AbilityPropertyEnumToTag.hpp ///////////
@@ -30312,7 +30317,7 @@ struct IncrementTurnsRemaining {
     }
 
     if (remove) {
-      handle.remove<Effect>();
+      handle.erase<Effect>();
     }
   }
 };

@@ -103,6 +103,9 @@ struct Checks : pokesim::debug::Checks {
     EntityHolder currentAction = registry->get<EntityHolder>(currentEntity);
 
     blankRegistry.emplace<Tag>(idealAction);
+    if constexpr (!std::is_same_v<pokesim::tags::RecycledAction, Tag>) {
+      blankRegistry.emplace<Battle>(idealAction, currentEntity);
+    }
     pokesim::debug::hasSameComponents(*registry, currentAction.val, blankRegistry, idealAction);
   }
 

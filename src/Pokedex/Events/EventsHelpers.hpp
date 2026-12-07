@@ -70,7 +70,7 @@ struct IncrementTurnsRemaining {
     }
 
     if (remove) {
-      handle.remove<Effect>();
+      handle.erase<Effect>();
     }
   }
 };

@@ -126,10 +126,10 @@ bool constexpr useChanceStack(const Simulation& simulation) {
 template <typename... ViewComponents, typename... ExcludeComponents>
 void removeRandomBinaryChanceComponents(Simulation& simulation, entt::exclude_t<ExcludeComponents...> exclude = {}) {
   if (useChanceStack(simulation)) {
-    simulation.removeFromEntities<RandomBinaryProbabilityStack, ViewComponents...>(exclude);
+    simulation.eraseFromEntities<RandomBinaryProbabilityStack, ViewComponents...>(exclude);
   }
   else {
-    simulation.removeFromEntities<RandomBinaryProbability, ViewComponents...>(exclude);
+    simulation.eraseFromEntities<RandomBinaryProbability, ViewComponents...>(exclude);
   }
 }
 }  // namespace pokesim::internal

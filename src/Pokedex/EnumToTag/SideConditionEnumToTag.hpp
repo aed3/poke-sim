@@ -52,8 +52,8 @@ void emplaceTagFromEnum(SideCondition sideCondition, types::handle handle);
 void emplaceTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
 
 // Assigns a side condition's tag to a handle
-void removeTagFromEnum(SideCondition sideCondition, types::handle handle);
-void removeTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
+void eraseTagFromEnum(SideCondition sideCondition, types::handle handle);
+void eraseTagFromEnum(SideCondition sideCondition, types::registry& registry, types::entity entity);
 
 // Checks if the handle has the sideCondition' tag
 bool hasTag(SideCondition sideCondition, types::handle handle);

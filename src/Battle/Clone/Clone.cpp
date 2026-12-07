@@ -318,7 +318,9 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   registry.clear<CloneTo, tags::CloneFrom>();
 
   for (const auto& [originalBattle, clonedBattles] : battleMap) {
-    registry.remove<ParentBattle>(clonedBattles.begin(), clonedBattles.end());
+    if (registry.all_of<ParentBattle>(originalBattle)) {
+      registry.erase<ParentBattle>(clonedBattles.begin(), clonedBattles.end());
+    }
     registry.insert<ParentBattle>(clonedBattles.begin(), clonedBattles.end(), {originalBattle});
     if (!registry.all_of<RootBattle>(originalBattle)) {
       registry.insert<RootBattle>(clonedBattles.begin(), clonedBattles.end(), {originalBattle});
@@ -327,7 +329,9 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
 
 #ifdef POKESIM_TEST_CHECK_UTILITIES
   for (const auto& [src, destinations] : entityMap) {
-    registry.remove<debug::ParentEntity>(destinations.begin(), destinations.end());
+    if (registry.all_of<debug::ParentEntity>(src)) {
+      registry.erase<debug::ParentEntity>(destinations.begin(), destinations.end());
+    }
     registry.insert<debug::ParentEntity>(destinations.begin(), destinations.end(), {src});
   }
 #endif
