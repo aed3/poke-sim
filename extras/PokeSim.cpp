@@ -3201,8 +3201,8 @@ void addUserAllyToTargets(types::handle handle, const Sides& sides, CurrentActio
 void removeFaintedTargets(types::registry& registry, CurrentAction& action) {
   auto& targets = action.targets;
   for (int i = targets.size() - 1; i >= 0; i--) {
-    if (registry.all_of<pokesim::tags::Fainted>(targets[i])) {
-      targets[i] = targets.back();
+    if (registry.all_of<pokesim::tags::Fainted>(targets[(types::activePokemonIndex)i])) {
+      targets[(types::activePokemonIndex)i] = targets.back();
       targets.pop_back();
     }
   }
