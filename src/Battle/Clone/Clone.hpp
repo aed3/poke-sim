@@ -1,12 +1,12 @@
 #pragma once
 
 #include <Types/Entity.hpp>
-#include <Types/Registry.hpp>
 #include <optional>
 
 namespace pokesim {
+class Simulation;
 struct CloneTo;
 
-types::ClonedEntityMap clone(types::registry& registry, std::optional<types::entityIndex> cloneCount);
-void deleteClones(types::registry& registry);
+types::ClonedEntityMap clone(Simulation& simulation, std::optional<types::entityIndex> cloneCount);
+void deleteClones(Simulation& simulation);
 }  // namespace pokesim

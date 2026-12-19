@@ -127,7 +127,7 @@ TEST_CASE("Clone Battles", "[Simulation][Setup]") {
   types::handle baseHandle(registry, registry.view<tags::Battle>().front());
   baseHandle.emplace<tags::CloneFrom>();
 
-  clone(registry, cloneCount);
+  clone(test.simulation, cloneCount);
 
   const auto battles = registry.view<tags::Battle>();
   REQUIRE(battles.size() == cloneCount + 1U);

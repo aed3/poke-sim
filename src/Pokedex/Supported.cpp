@@ -27,15 +27,16 @@ static constexpr std::array<Species, 16U> SUPPORTED_SPECIES{
   Species::DRAGAPULT,
 };
 
-static constexpr std::array<Move, 36U> SUPPORTED_MOVES{
-  Move::AGILITY,      Move::ALLY_SWITCH,    Move::AMNESIA,       Move::BULK_UP,      Move::CHILLING_WATER,
-  Move::CLOSE_COMBAT, Move::CONFIDE,        Move::DOUBLE_TEAM,   Move::FLASH_CANNON, Move::FURY_ATTACK,
-  Move::GLARE,        Move::GROWL,          Move::HONE_CLAWS,    Move::IRON_DEFENSE, Move::KINGS_SHIELD,
-  Move::KNOCK_OFF,    Move::LEAFAGE,        Move::LOW_SWEEP,     Move::MOONBLAST,    Move::MUD_SLAP,
-  Move::NASTY_PLOT,   Move::NOBLE_ROAR,     Move::QUICK_ATTACK,  Move::QUIVER_DANCE, Move::REFLECT,
-  Move::REVERSAL,     Move::SPIRIT_SHACKLE, Move::SPLASH,        Move::SWORDS_DANCE, Move::TACKLE,
-  Move::THUNDERBOLT,  Move::TRANSFORM,      Move::TRIPLE_ARROWS, Move::VOLT_SWITCH,  Move::WILL_O_WISP,
-  Move::ZAP_CANNON,
+static constexpr std::array<Move, 43U> SUPPORTED_MOVES{
+  Move::AGILITY,        Move::ALLY_SWITCH,    Move::AMNESIA,      Move::BUBBLE,       Move::BULK_UP,
+  Move::CHILLING_WATER, Move::CLOSE_COMBAT,   Move::CONFIDE,      Move::DOUBLE_TEAM,  Move::EARTHQUAKE,
+  Move::FLASH_CANNON,   Move::FURY_ATTACK,    Move::GLARE,        Move::GROWL,        Move::HEAT_WAVE,
+  Move::HONE_CLAWS,     Move::HOWL,           Move::IRON_DEFENSE, Move::KINGS_SHIELD, Move::KNOCK_OFF,
+  Move::LEAFAGE,        Move::LOW_SWEEP,      Move::MOONBLAST,    Move::MUD_SLAP,     Move::NASTY_PLOT,
+  Move::NOBLE_ROAR,     Move::QUICK_ATTACK,   Move::QUIVER_DANCE, Move::RAZOR_LEAF,   Move::REFLECT,
+  Move::REVERSAL,       Move::SPIRIT_SHACKLE, Move::SPLASH,       Move::SURF,         Move::SWIFT,
+  Move::SWORDS_DANCE,   Move::TACKLE,         Move::THUNDERBOLT,  Move::TRANSFORM,    Move::TRIPLE_ARROWS,
+  Move::VOLT_SWITCH,    Move::WILL_O_WISP,    Move::ZAP_CANNON,
 };
 
 static constexpr std::array<Ability, 20U> SUPPORTED_ABILITIES{

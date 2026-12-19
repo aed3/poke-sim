@@ -27,6 +27,7 @@
 #include <Components/Tags/PokemonTags.hpp>
 #include <Components/Tags/Selection.hpp>
 #include <Components/Tags/SimulationTags.hpp>
+#include <Components/Tags/TargetTags.hpp>
 #include <Config/Require.hpp>
 #include <Pokedex/Effects/headers.hpp>
 #include <Pokedex/EnumToTag/MoveEnumToTag.hpp>
@@ -109,6 +110,10 @@ void checkForAndApplyTypeEffectiveness(
   SpeciesTypes defenderTypes = moveHandle.registry()->get<SpeciesTypes>(defender.val);
 
   modifier.typeEffectiveness = getAttackEffectiveness(defenderTypes, type.val, pokedex.typeChart());
+}
+
+void applyMultiTargetModifier(Damage& damage) {
+  damage.val = (types::damage)(internal::fixedPointMultiply(damage.val, Constants::MULTI_TARGET_MODIFIER));
 }
 
 void applyCritDamageIncrease(Damage& damage, types::effectMultiplier critMultiplier) {
@@ -884,6 +889,9 @@ void calcDamage(Simulation& simulation) {
   setDamageFormulaVariables(simulation);
 
   moveFilter.view<calculateBaseDamage>();
+  if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
+    moveFilter.view<applyMultiTargetModifier, Tags<move::doubles_target::tags::MultiTarget>>();
+  }
   moveFilter.view<applyCritDamageIncrease, Tags<tags::Crit>>(
     simulation.pokedex().getStaticValue<MechanicConstants::CRIT_MULTIPLIER>());
 

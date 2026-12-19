@@ -239,7 +239,7 @@ void randomChanceEvent(
         }
 
         registry.insert<pokesim::tags::CloneFrom>(battleEntities.begin(), battleEntities.end());
-        auto clonedEntityMap = clone(registry, eventCount - 1U);
+        auto clonedEntityMap = clone(simulation, eventCount - 1U);
 
         assignClonesToEvents(registry, clonedEntityMap, chanceEntities);
       }
@@ -251,7 +251,7 @@ void randomChanceEvent(
       registry.view<Battle, Random>().each(assignCloneTags);
 
       types::entityVector chanceEntities{chanceEntityView.begin(), chanceEntityView.end()};
-      auto clonedEntityMap = clone(registry, cloneCount);
+      auto clonedEntityMap = clone(simulation, cloneCount);
 
       assignClonesToEvents(registry, clonedEntityMap, chanceEntities);
     }

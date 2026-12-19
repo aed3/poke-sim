@@ -25,8 +25,7 @@ void swapActionQueueSourceSlots(
 void setCurrentActionSource(types::handle battleHandle, const Sides& sides, CurrentAction& action);
 void setCurrentActionSwitchSource(types::handle battleHandle, const Sides& sides, CurrentAction& action);
 void setCurrentActionSwitchTarget(types::handle battleHandle, const Sides& sides, CurrentAction& action);
-void setCurrentActionMoveTarget(
-  types::handle battleHandle, const Sides& sides, CurrentAction& action, const Simulation& simulation);
+void setCurrentActionMoveTarget(types::handle handle, const Sides& sides, CurrentAction& action);
 void setFailedActionMove(
   types::handle moveHandle, Battle battle, CurrentActionSource source, CurrentActionTarget target);
 void clearMoveAction(Simulation& simulation);

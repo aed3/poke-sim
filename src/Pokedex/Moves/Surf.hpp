@@ -1,0 +1,30 @@
+#pragma once
+
+#include <Types/Enums/GameMechanics.hpp>
+#include <Types/Enums/Move.hpp>
+#include <Types/Enums/MoveCategory.hpp>
+#include <Types/Enums/MoveTarget.hpp>
+#include <Types/Enums/Type.hpp>
+#include <Types/Move.hpp>
+#include <string_view>
+
+namespace pokesim::dex {
+struct Surf {
+  static constexpr Move name(GameMechanics = {}) { return Move::SURF; }
+  static constexpr Type type(GameMechanics) { return Type::WATER; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::SPECIAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 100U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 90U; }
+  static constexpr types::pp basePp(GameMechanics) { return 15U; }
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALLIES_AND_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Surf"; }
+    static constexpr std::string_view smogonId() { return "surf"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex

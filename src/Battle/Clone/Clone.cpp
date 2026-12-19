@@ -5,6 +5,7 @@
 #include <Components/EntityHolders/headers.hpp>
 #include <Components/Names/MoveNames.hpp>
 #include <Components/Pokedex/PP.hpp>
+#include <Components/RandomEventInputs.hpp>
 #include <Components/SimulateTurn/ActionTags.hpp>
 #include <Components/Tags/BattleTags.hpp>
 #include <Components/Tags/Current.hpp>
@@ -14,6 +15,7 @@
 #include <Config/Config.hpp>
 #include <Config/Require.hpp>
 #include <Pokedex/Effects/Trapper.hpp>
+#include <Simulation/Simulation.hpp>
 #include <Types/Entity.hpp>
 #include <Types/Registry.hpp>
 #include <entt/container/dense_map.hpp>
@@ -234,6 +236,25 @@ void remapEventStack(types::registry& registry, const types::ClonedEntityMap& en
   }
 }
 
+template <typename RandomStack>
+void remapRandomStack(types::registry& registry, const types::ClonedEntityMap& entityMap) {
+  for (auto [clonedEntity, cloneTo, randomStack] : registry.view<CloneTo, RandomStack>().each()) {
+    for (auto& pair : randomStack.val) {
+      remapEntity(pair.second, cloneTo, entityMap);
+    }
+  }
+}
+
+void remapRandomStacks(types::registry& registry, const types::ClonedEntityMap& entityMap) {
+  remapEntityListMembers<internal::RandomEqualChanceStack>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<2U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<3U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<4U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<5U>>(registry, entityMap);
+  remapRandomStack<internal::RandomBinaryProbabilityStack>(registry, entityMap);
+  remapRandomStack<internal::RandomEventCountStack>(registry, entityMap);
+}
+
 template <typename Component>
 void remapComponentEntities(types::registry& registry, const types::ClonedEntityMap& entityMap) {
   if constexpr (std::is_same_v<decltype(Component::val), types::entity>) {
@@ -245,7 +266,8 @@ void remapComponentEntities(types::registry& registry, const types::ClonedEntity
 }
 }  // namespace
 
-types::ClonedEntityMap clone(types::registry& registry, std::optional<types::entityIndex> cloneCount) {
+types::ClonedEntityMap clone(Simulation& simulation, std::optional<types::entityIndex> cloneCount) {
+  types::registry& registry = simulation.registry;
   types::entityIndex count = cloneCount.value_or(1U);
   types::ClonedEntityMap entityMap, battleMap;
   if (count == 0U) {
@@ -288,8 +310,6 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
 
   // Not simplified further to a, for example, packed template type list, to make debugging what type went wrong easier
   remapComponentEntities<ActiveWithUpdateEvents>(registry, entityMap);
-  remapComponentEntities<AddedRecycledActionMove1>(registry, entityMap);
-  remapComponentEntities<AddedRecycledActionMove2>(registry, entityMap);
   remapComponentEntities<Battle>(registry, entityMap);
   remapComponentEntities<CurrentActionMovesAsSource>(registry, entityMap);
   remapComponentEntities<CurrentActionMovesAsTarget>(registry, entityMap);
@@ -315,6 +335,12 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   remapCurrentAction(registry, entityMap);
   remapEventStack(registry, entityMap);
 
+  if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
+    remapComponentEntities<AddedRecycledActionMove1>(registry, entityMap);
+    remapComponentEntities<AddedRecycledActionMove2>(registry, entityMap);
+    remapRandomStacks(registry, entityMap);
+  }
+
   registry.clear<CloneTo, tags::CloneFrom>();
 
   for (const auto& [originalBattle, clonedBattles] : battleMap) {
@@ -339,7 +365,8 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   return entityMap;
 }
 
-void deleteClones(types::registry& registry) {
+void deleteClones(Simulation& simulation) {
+  types::registry& registry = simulation.registry;
   deleteBattle(registry);
   deleteSide(registry);
   deleteAction(registry);

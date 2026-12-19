@@ -415,7 +415,7 @@ void createAppliedEffectBattles(Simulation& simulation) {
       simulation.registry.insert<pokesim::tags::CloneFrom>(battleEntities.begin(), battleEntities.end());
     }
 
-    auto clonedEntityMap = clone(simulation.registry, cloneCount);
+    auto clonedEntityMap = clone(simulation, cloneCount);
 
     for (types::entity battleEntity : battleEntities) {
       assignInputsToClones(simulation, cloneCount, battleEntity, clonedEntityMap);
@@ -556,7 +556,7 @@ void clearRunVariables(Simulation& simulation) {
   simulation.view<restoreInputs>();
 
   simulation.addToEntities<pokesim::tags::CloneToRemove, tags::BattleCloneForCalculation>();
-  deleteClones(registry);
+  deleteClones(simulation);
 
   registry.clear<
     GroupedInputs,

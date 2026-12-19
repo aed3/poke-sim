@@ -245,25 +245,9 @@ void setCurrentActionSwitchTarget(types::handle battleHandle, const Sides& sides
   action.targets = {targetEntity};
 }
 
-void setCurrentActionMoveTarget(
-  types::handle battleHandle, const Sides& sides, CurrentAction& action, const Simulation& simulation) {
-  types::registry& registry = *battleHandle.registry();
-  types::entity targetEntity = getActionEntity<TargetSlotName>(registry, sides, action);
-
-  bool pickedTarget = false;
-  if (!registry.any_of<pokesim::tags::Fainted>(targetEntity)) {
-    pickedTarget = true;
-  }
-  else if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
-    // Set tag to get random target after this function exits
-  }
-
-  if (pickedTarget) {
-    action.targets.push_back(targetEntity);
-  }
-  else {
-    registry.erase<pokesim::tags::CurrentActionSource>(action.source);
-  }
+void setCurrentActionMoveTarget(types::handle handle, const Sides& sides, CurrentAction& action) {
+  types::entity targetEntity = getActionEntity<TargetSlotName>(*handle.registry(), sides, action);
+  action.targets.push_back(targetEntity);
 }
 
 // TODO(aed3): Take in another parameter for whether this move counts as a fail and only use that parameter if the
@@ -287,7 +271,7 @@ void setFailedActionMove(
   }
 
   if (moveHandle.all_of<pokesim::tags::SimulateTurn>()) {
-    registry.erase<CurrentActionMoveSlot>(battle.val);
+    registry.remove<CurrentActionMoveSlot>(battle.val);
     updateCurrentActionTargets(registry, registry.get<CurrentAction>(battle.val));
   }
 }
@@ -322,6 +306,7 @@ void clearMoveAction(Simulation& simulation) {
     pokesim::move::tags::Sound,
     pokesim::move::tags::Stall,
     pokesim::move::tags::VariableHitCount,
+    pokesim::move::doubles_target::tags::MultiTarget,
     CritStageBoost,
     BaseEffectChance,
     Accuracy,

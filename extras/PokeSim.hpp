@@ -268,16 +268,20 @@
  * src/Pokedex/Moves/Agility.hpp
  * src/Pokedex/Moves/AllySwitch.hpp
  * src/Pokedex/Moves/Amnesia.hpp
+ * src/Pokedex/Moves/Bubble.hpp
  * src/Pokedex/Moves/BulkUp.hpp
  * src/Pokedex/Moves/ChillingWater.hpp
  * src/Pokedex/Moves/CloseCombat.hpp
  * src/Pokedex/Moves/Confide.hpp
  * src/Pokedex/Moves/DoubleTeam.hpp
+ * src/Pokedex/Moves/Earthquake.hpp
  * src/Pokedex/Moves/FlashCannon.hpp
  * src/Pokedex/Moves/FuryAttack.hpp
  * src/Pokedex/Moves/Glare.hpp
  * src/Pokedex/Moves/Growl.hpp
+ * src/Pokedex/Moves/HeatWave.hpp
  * src/Pokedex/Moves/HoneClaws.hpp
+ * src/Pokedex/Moves/Howl.hpp
  * src/Pokedex/Moves/IronDefense.hpp
  * src/Pokedex/Moves/KingsShield.hpp
  * src/Pokedex/Moves/KnockOff.hpp
@@ -289,10 +293,13 @@
  * src/Pokedex/Moves/NobleRoar.hpp
  * src/Pokedex/Moves/QuickAttack.hpp
  * src/Pokedex/Moves/QuiverDance.hpp
+ * src/Pokedex/Moves/RazorLeaf.hpp
  * src/Pokedex/Moves/Reflect.hpp
  * src/Pokedex/Moves/Reversal.hpp
  * src/Pokedex/Moves/SpiritShackle.hpp
  * src/Pokedex/Moves/Splash.hpp
+ * src/Pokedex/Moves/Surf.hpp
+ * src/Pokedex/Moves/Swift.hpp
  * src/Pokedex/Moves/SwordsDance.hpp
  * src/Pokedex/Moves/Tackle.hpp
  * src/Pokedex/Moves/Thunderbolt.hpp
@@ -348,6 +355,7 @@
  * src/Battle/Clone/Clone.hpp
  * src/Battle/Helpers/InternalHelpers.hpp
  * src/Battle/ManageBattleState.hpp
+ * src/Pokedex/EnumToTag/MoveEnumToTag.hpp
  * src/SimulateTurn/Decisions.hpp
  * src/SimulateTurn/ManageActionQueue.hpp
  * src/SimulateTurn/MoveHitSteps.hpp
@@ -357,7 +365,6 @@
  * src/SimulateTurn/CalcDamageSpecifics.hpp
  * src/Pokedex/EnumToTag/SpeciesEnumToTag.hpp
  * src/Pokedex/EnumToTag/TypeEnumToTag.hpp
- * src/Pokedex/EnumToTag/MoveEnumToTag.hpp
  * src/Pokedex/EnumToTag/MovePropertyEnumToTag.hpp
  * src/Pokedex/EnumToTag/SideConditionEnumToTag.hpp
  * src/Pokedex/EnumToTag/VolatileEnumToTag.hpp
@@ -16381,6 +16388,7 @@ struct Constants {
   static constexpr std::uint8_t TYPES_PER_POKEMON = 2U;
 
   static constexpr std::array<float, 7U> STAT_BOOST_STAGES{1.0F, 1.5F, 2.0F, 2.5F, 3.0F, 3.5F, 4.0F};
+  static constexpr float MULTI_TARGET_MODIFIER = 0.75;
 
   // The 35%-35%-15%-15% out of 100 for 2-3-4-5 hits added so each index is the sum of the chance of its hit count and
   // the hit counts less than it so it works with the randomEventChances function
@@ -21214,12 +21222,18 @@ struct RandomFoe {};
 namespace added_targets::tags {
 struct TargetAlly {};
 struct SourceAlly {};
+struct RedirectFromFainted {};
+struct RemoveFainted {};
 }  // namespace added_targets::tags
 
 namespace singles_target::tags {
 struct Self {};
 struct Foe {};
 }  // namespace singles_target::tags
+
+namespace doubles_target::tags {
+struct MultiTarget {};
+}  // namespace doubles_target::tags
 }  // namespace pokesim::move
 
 ////////////////// END OF src/Components/Tags/TargetTags.hpp ///////////////////
@@ -24022,6 +24036,36 @@ struct Amnesia {
 
 ///////////////////// END OF src/Pokedex/Moves/Amnesia.hpp /////////////////////
 
+//////////////////// START OF src/Pokedex/Moves/Bubble.hpp /////////////////////
+
+namespace pokesim::dex {
+struct Bubble {
+  static constexpr Move name(GameMechanics = {}) { return Move::BUBBLE; }
+  static constexpr Type type(GameMechanics) { return Type::WATER; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::SPECIAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 100U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 40U; }
+  static constexpr types::pp basePp(GameMechanics) { return 30U; }
+
+  struct targetSecondaryEffect {
+    static constexpr types::percentChance chance(GameMechanics) { return 10U; }
+    static constexpr types::boost speBoost(GameMechanics) { return -1; }
+  };
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Bubble"; }
+    static constexpr std::string_view smogonId() { return "bubble"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+///////////////////// END OF src/Pokedex/Moves/Bubble.hpp //////////////////////
+
 //////////////////// START OF src/Pokedex/Moves/BulkUp.hpp /////////////////////
 
 namespace pokesim::dex {
@@ -24168,6 +24212,31 @@ struct DoubleTeam {
 
 /////////////////// END OF src/Pokedex/Moves/DoubleTeam.hpp ////////////////////
 
+////////////////// START OF src/Pokedex/Moves/Earthquake.hpp ///////////////////
+
+namespace pokesim::dex {
+struct Earthquake {
+  static constexpr Move name(GameMechanics = {}) { return Move::EARTHQUAKE; }
+  static constexpr Type type(GameMechanics) { return Type::GROUND; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::PHYSICAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 100U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 100U; }
+  static constexpr types::pp basePp(GameMechanics) { return 10U; }
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALLIES_AND_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Earthquake"; }
+    static constexpr std::string_view smogonId() { return "earthquake"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+/////////////////// END OF src/Pokedex/Moves/Earthquake.hpp ////////////////////
+
 ////////////////// START OF src/Pokedex/Moves/FlashCannon.hpp //////////////////
 
 namespace pokesim::dex {
@@ -24272,7 +24341,7 @@ struct Growl {
   static constexpr MoveProperty properties(GameMechanics) {
     return MoveProperty::SOUND | MoveProperty::BYPASS_SUBSTITUTE;
   }
-  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ANY_SINGLE_TARGET; }
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Growl"; }
@@ -24284,6 +24353,36 @@ struct Growl {
 }  // namespace pokesim::dex
 
 ////////////////////// END OF src/Pokedex/Moves/Growl.hpp //////////////////////
+
+/////////////////// START OF src/Pokedex/Moves/HeatWave.hpp ////////////////////
+
+namespace pokesim::dex {
+struct HeatWave {
+  static constexpr Move name(GameMechanics = {}) { return Move::HEAT_WAVE; }
+  static constexpr Type type(GameMechanics) { return Type::FIRE; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::SPECIAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 90U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 95U; }
+  static constexpr types::pp basePp(GameMechanics) { return 10U; }
+
+  struct targetSecondaryEffect {
+    static constexpr types::percentChance chance(GameMechanics) { return 10U; }
+    static constexpr Status status(GameMechanics) { return Status::BRN; }
+  };
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Heat Wave"; }
+    static constexpr std::string_view smogonId() { return "heatwave"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+//////////////////// END OF src/Pokedex/Moves/HeatWave.hpp /////////////////////
 
 /////////////////// START OF src/Pokedex/Moves/HoneClaws.hpp ///////////////////
 
@@ -24312,6 +24411,35 @@ struct HoneClaws {
 }  // namespace pokesim::dex
 
 //////////////////// END OF src/Pokedex/Moves/HoneClaws.hpp ////////////////////
+
+///////////////////// START OF src/Pokedex/Moves/Howl.hpp //////////////////////
+
+namespace pokesim::dex {
+struct Howl {
+  static constexpr Move name(GameMechanics = {}) { return Move::HOWL; }
+  static constexpr Type type(GameMechanics) { return Type::NORMAL; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::STATUS; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 100U; }
+  static constexpr types::pp basePp(GameMechanics) { return 40U; }
+
+  struct targetPrimaryEffect {
+    static constexpr types::boost atkBoost(GameMechanics) { return 1; }
+  };
+
+  static constexpr MoveProperty properties(GameMechanics) { return MoveProperty::SOUND | MoveProperty::BYPASS_PROTECT; }
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALLIES_AND_SELF; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Howl"; }
+    static constexpr std::string_view smogonId() { return "howl"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+////////////////////// END OF src/Pokedex/Moves/Howl.hpp ///////////////////////
 
 ////////////////// START OF src/Pokedex/Moves/IronDefense.hpp //////////////////
 
@@ -24661,6 +24789,32 @@ struct QuiverDance {
 
 /////////////////// END OF src/Pokedex/Moves/QuiverDance.hpp ///////////////////
 
+/////////////////// START OF src/Pokedex/Moves/RazorLeaf.hpp ///////////////////
+
+namespace pokesim::dex {
+struct RazorLeaf {
+  static constexpr Move name(GameMechanics = {}) { return Move::RAZOR_LEAF; }
+  static constexpr Type type(GameMechanics) { return Type::GRASS; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::PHYSICAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 95U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 55U; }
+  static constexpr types::pp basePp(GameMechanics) { return 25U; }
+  static constexpr types::critStage critStageBoost(GameMechanics) { return 1U; }
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Razor Leaf"; }
+    static constexpr std::string_view smogonId() { return "razorleaf"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+//////////////////// END OF src/Pokedex/Moves/RazorLeaf.hpp ////////////////////
+
 //////////////////// START OF src/Pokedex/Moves/Reflect.hpp ////////////////////
 
 namespace pokesim {
@@ -24829,6 +24983,55 @@ struct Splash {
 }  // namespace pokesim::dex
 
 ///////////////////// END OF src/Pokedex/Moves/Splash.hpp //////////////////////
+
+///////////////////// START OF src/Pokedex/Moves/Surf.hpp //////////////////////
+
+namespace pokesim::dex {
+struct Surf {
+  static constexpr Move name(GameMechanics = {}) { return Move::SURF; }
+  static constexpr Type type(GameMechanics) { return Type::WATER; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::SPECIAL; }
+
+  static constexpr types::baseAccuracy accuracy(GameMechanics) { return 100U; }
+  static constexpr types::basePower basePower(GameMechanics) { return 90U; }
+  static constexpr types::pp basePp(GameMechanics) { return 15U; }
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALLIES_AND_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Surf"; }
+    static constexpr std::string_view smogonId() { return "surf"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+////////////////////// END OF src/Pokedex/Moves/Surf.hpp ///////////////////////
+
+///////////////////// START OF src/Pokedex/Moves/Swift.hpp /////////////////////
+
+namespace pokesim::dex {
+struct Swift {
+  static constexpr Move name(GameMechanics = {}) { return Move::SWIFT; }
+  static constexpr Type type(GameMechanics) { return Type::NORMAL; }
+  static constexpr MoveCategory category(GameMechanics) { return MoveCategory::SPECIAL; }
+
+  static constexpr types::basePower basePower(GameMechanics) { return 60U; }
+  static constexpr types::pp basePp(GameMechanics) { return 20U; }
+
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Swift"; }
+    static constexpr std::string_view smogonId() { return "swift"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+};
+}  // namespace pokesim::dex
+
+////////////////////// END OF src/Pokedex/Moves/Swift.hpp //////////////////////
 
 ////////////////// START OF src/Pokedex/Moves/SwordsDance.hpp //////////////////
 
@@ -29306,10 +29509,11 @@ struct EntityFilter {
 ///////////////////// START OF src/Battle/Clone/Clone.hpp //////////////////////
 
 namespace pokesim {
+class Simulation;
 struct CloneTo;
 
-types::ClonedEntityMap clone(types::registry& registry, std::optional<types::entityIndex> cloneCount);
-void deleteClones(types::registry& registry);
+types::ClonedEntityMap clone(Simulation& simulation, std::optional<types::entityIndex> cloneCount);
+void deleteClones(Simulation& simulation);
 }  // namespace pokesim
 
 ////////////////////// END OF src/Battle/Clone/Clone.hpp ///////////////////////
@@ -29370,8 +29574,7 @@ void swapActionQueueSourceSlots(
 void setCurrentActionSource(types::handle battleHandle, const Sides& sides, CurrentAction& action);
 void setCurrentActionSwitchSource(types::handle battleHandle, const Sides& sides, CurrentAction& action);
 void setCurrentActionSwitchTarget(types::handle battleHandle, const Sides& sides, CurrentAction& action);
-void setCurrentActionMoveTarget(
-  types::handle battleHandle, const Sides& sides, CurrentAction& action, const Simulation& simulation);
+void setCurrentActionMoveTarget(types::handle handle, const Sides& sides, CurrentAction& action);
 void setFailedActionMove(
   types::handle moveHandle, Battle battle, CurrentActionSource source, CurrentActionTarget target);
 void clearMoveAction(Simulation& simulation);
@@ -29398,6 +29601,105 @@ void checkIfRemoveFromActiveWithUpdateEvents(types::handle pokemonHandle, Battle
 }  // namespace pokesim
 
 /////////////////// END OF src/Battle/ManageBattleState.hpp ////////////////////
+
+/////////////// START OF src/Pokedex/EnumToTag/MoveEnumToTag.hpp ///////////////
+
+// TODO(aed3): Make this autogenerated and forward declare move structs
+
+namespace pokesim::dex {
+/*
+ * Runs a function with a certain move tag based on the passed in enum.
+ * The `RunStruct` type should be a struct that accepts one template parameter that will be one of the move tags with
+ * a static `run` function.
+ *
+ * @code
+ * template <typename Tag>
+ * struct EmplaceTag {
+ *   static void run(types::handle handle) { handle.emplace<Tag>(); }
+ * };
+ *
+ * enumToTag<EmplaceTag>(dex::Move::FURY_ATTACK, handle);
+ * @endcode
+ */
+template <template <typename, typename...> typename RunStruct, typename... T, typename... RunArgs>
+constexpr auto enumToTag(Move move, RunArgs&&... args) {
+  switch (move) {
+    case Move::AGILITY:        return RunStruct<Agility, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::ALLY_SWITCH:    return RunStruct<AllySwitch, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::AMNESIA:        return RunStruct<Amnesia, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::BUBBLE:         return RunStruct<Bubble, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::BULK_UP:        return RunStruct<BulkUp, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::CHILLING_WATER: return RunStruct<ChillingWater, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::CLOSE_COMBAT:   return RunStruct<CloseCombat, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::CONFIDE:        return RunStruct<Confide, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::DOUBLE_TEAM:    return RunStruct<DoubleTeam, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::EARTHQUAKE:     return RunStruct<Earthquake, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::FLASH_CANNON:   return RunStruct<FlashCannon, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::FURY_ATTACK:    return RunStruct<FuryAttack, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::GLARE:          return RunStruct<Glare, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::GROWL:          return RunStruct<Growl, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::HEAT_WAVE:      return RunStruct<HeatWave, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::HONE_CLAWS:     return RunStruct<HoneClaws, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::HOWL:           return RunStruct<Howl, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::IRON_DEFENSE:   return RunStruct<IronDefense, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::KINGS_SHIELD:   return RunStruct<KingsShield, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::KNOCK_OFF:      return RunStruct<KnockOff, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::LEAFAGE:        return RunStruct<Leafage, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::LOW_SWEEP:      return RunStruct<LowSweep, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::MOONBLAST:      return RunStruct<Moonblast, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::MUD_SLAP:       return RunStruct<MudSlap, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::NASTY_PLOT:     return RunStruct<NastyPlot, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::NOBLE_ROAR:     return RunStruct<NobleRoar, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::QUICK_ATTACK:   return RunStruct<QuickAttack, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::QUIVER_DANCE:   return RunStruct<QuiverDance, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::RAZOR_LEAF:     return RunStruct<RazorLeaf, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::REFLECT:        return RunStruct<Reflect, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::REVERSAL:       return RunStruct<Reversal, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::SURF:           return RunStruct<Surf, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::SWIFT:          return RunStruct<Swift, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::SPIRIT_SHACKLE: return RunStruct<SpiritShackle, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::SPLASH:         return RunStruct<Splash, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::SWORDS_DANCE:   return RunStruct<SwordsDance, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::TACKLE:         return RunStruct<Tackle, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::THUNDERBOLT:    return RunStruct<Thunderbolt, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::TRANSFORM:      return RunStruct<Transform, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::TRIPLE_ARROWS:  return RunStruct<TripleArrows, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::VOLT_SWITCH:    return RunStruct<VoltSwitch, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::WILL_O_WISP:    return RunStruct<WillOWisp, T...>::run(std::forward<RunArgs>(args)...);
+    case Move::ZAP_CANNON:     return RunStruct<ZapCannon, T...>::run(std::forward<RunArgs>(args)...);
+
+    default: {
+      POKESIM_REQUIRE_FAIL("Using a tag for move that does not exist.");
+      using ReturnType = std::invoke_result_t<decltype(&RunStruct<Transform, T...>::run), RunArgs...>;
+      if constexpr (std::is_void_v<ReturnType>) {
+        return;
+      }
+      else {
+        return ReturnType{};
+      }
+    }
+  }
+}
+
+template <template <typename, typename...> typename RunStruct, typename... T, typename... RunArgs>
+constexpr void forEachMove(const Pokedex& pokedex, RunArgs&&... args) {
+  pokedex.forEachLoadedMove([&](Move move) { enumToTag<RunStruct, T...>(move, std::forward<RunArgs>(args)...); });
+}
+
+// Assigns a move's tag to a handle
+void emplaceTagFromEnum(Move move, types::handle handle);
+void emplaceTagFromEnum(Move move, types::registry& registry, types::entity entity);
+
+// Removes a move's tag to a handle
+void eraseTagFromEnum(Move move, types::handle handle);
+void eraseTagFromEnum(Move move, types::registry& registry, types::entity entity);
+
+// Checks if the handle has the move's tag
+bool hasTag(Move move, types::handle handle);
+bool hasTag(Move move, const types::registry& registry, types::entity entity);
+}  // namespace pokesim::dex
+
+//////////////// END OF src/Pokedex/EnumToTag/MoveEnumToTag.hpp ////////////////
 
 /////////////////// START OF src/SimulateTurn/Decisions.hpp ////////////////////
 
@@ -29853,98 +30155,6 @@ bool hasTag(Type type, const types::registry& registry, types::entity entity);
 }  // namespace pokesim::dex
 
 //////////////// END OF src/Pokedex/EnumToTag/TypeEnumToTag.hpp ////////////////
-
-/////////////// START OF src/Pokedex/EnumToTag/MoveEnumToTag.hpp ///////////////
-
-// TODO(aed3): Make this autogenerated and forward declare move structs
-
-namespace pokesim::dex {
-/*
- * Runs a function with a certain move tag based on the passed in enum.
- * The `RunStruct` type should be a struct that accepts one template parameter that will be one of the move tags with
- * a static `run` function.
- *
- * @code
- * template <typename Tag>
- * struct EmplaceTag {
- *   static void run(types::handle handle) { handle.emplace<Tag>(); }
- * };
- *
- * enumToTag<EmplaceTag>(dex::Move::FURY_ATTACK, handle);
- * @endcode
- */
-template <template <typename, typename...> typename RunStruct, typename... T, typename... RunArgs>
-constexpr auto enumToTag(Move move, RunArgs&&... args) {
-  switch (move) {
-    case Move::AGILITY:        return RunStruct<Agility, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::ALLY_SWITCH:    return RunStruct<AllySwitch, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::AMNESIA:        return RunStruct<Amnesia, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::BULK_UP:        return RunStruct<BulkUp, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::CHILLING_WATER: return RunStruct<ChillingWater, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::CLOSE_COMBAT:   return RunStruct<CloseCombat, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::CONFIDE:        return RunStruct<Confide, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::DOUBLE_TEAM:    return RunStruct<DoubleTeam, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::FLASH_CANNON:   return RunStruct<FlashCannon, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::FURY_ATTACK:    return RunStruct<FuryAttack, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::GLARE:          return RunStruct<Glare, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::GROWL:          return RunStruct<Growl, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::HONE_CLAWS:     return RunStruct<HoneClaws, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::IRON_DEFENSE:   return RunStruct<IronDefense, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::KINGS_SHIELD:   return RunStruct<KingsShield, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::KNOCK_OFF:      return RunStruct<KnockOff, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::LEAFAGE:        return RunStruct<Leafage, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::LOW_SWEEP:      return RunStruct<LowSweep, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::MOONBLAST:      return RunStruct<Moonblast, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::MUD_SLAP:       return RunStruct<MudSlap, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::NASTY_PLOT:     return RunStruct<NastyPlot, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::NOBLE_ROAR:     return RunStruct<NobleRoar, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::QUICK_ATTACK:   return RunStruct<QuickAttack, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::QUIVER_DANCE:   return RunStruct<QuiverDance, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::REFLECT:        return RunStruct<Reflect, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::REVERSAL:       return RunStruct<Reversal, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::SPIRIT_SHACKLE: return RunStruct<SpiritShackle, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::SPLASH:         return RunStruct<Splash, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::SWORDS_DANCE:   return RunStruct<SwordsDance, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::TACKLE:         return RunStruct<Tackle, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::THUNDERBOLT:    return RunStruct<Thunderbolt, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::TRANSFORM:      return RunStruct<Transform, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::TRIPLE_ARROWS:  return RunStruct<TripleArrows, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::VOLT_SWITCH:    return RunStruct<VoltSwitch, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::WILL_O_WISP:    return RunStruct<WillOWisp, T...>::run(std::forward<RunArgs>(args)...);
-    case Move::ZAP_CANNON:     return RunStruct<ZapCannon, T...>::run(std::forward<RunArgs>(args)...);
-
-    default: {
-      POKESIM_REQUIRE_FAIL("Using a tag for move that does not exist.");
-      using ReturnType = std::invoke_result_t<decltype(&RunStruct<Transform, T...>::run), RunArgs...>;
-      if constexpr (std::is_void_v<ReturnType>) {
-        return;
-      }
-      else {
-        return ReturnType{};
-      }
-    }
-  }
-}
-
-template <template <typename, typename...> typename RunStruct, typename... T, typename... RunArgs>
-constexpr void forEachMove(const Pokedex& pokedex, RunArgs&&... args) {
-  pokedex.forEachLoadedMove([&](Move move) { enumToTag<RunStruct, T...>(move, std::forward<RunArgs>(args)...); });
-}
-
-// Assigns a move's tag to a handle
-void emplaceTagFromEnum(Move move, types::handle handle);
-void emplaceTagFromEnum(Move move, types::registry& registry, types::entity entity);
-
-// Removes a move's tag to a handle
-void eraseTagFromEnum(Move move, types::handle handle);
-void eraseTagFromEnum(Move move, types::registry& registry, types::entity entity);
-
-// Checks if the handle has the move's tag
-bool hasTag(Move move, types::handle handle);
-bool hasTag(Move move, const types::registry& registry, types::entity entity);
-}  // namespace pokesim::dex
-
-//////////////// END OF src/Pokedex/EnumToTag/MoveEnumToTag.hpp ////////////////
 
 /////////// START OF src/Pokedex/EnumToTag/MovePropertyEnumToTag.hpp ///////////
 

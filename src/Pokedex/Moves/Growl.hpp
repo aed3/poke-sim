@@ -26,7 +26,7 @@ struct Growl {
   static constexpr MoveProperty properties(GameMechanics) {
     return MoveProperty::SOUND | MoveProperty::BYPASS_SUBSTITUTE;
   }
-  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ANY_SINGLE_TARGET; }
+  static constexpr MoveTarget target(GameMechanics) { return MoveTarget::ALL_FOES; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Growl"; }

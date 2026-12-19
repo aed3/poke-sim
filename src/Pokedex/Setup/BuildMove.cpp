@@ -337,34 +337,6 @@ struct BuildMove {
     }
   }
 
-  static void setActionTargetData(EntitySetup& setup, GameMechanics gameMechanic) {
-    switch (Move::target(gameMechanic)) {
-      case MoveTarget::ALL_FOES: {
-        setup.add(move::added_targets::tags::TargetAlly{});
-        break;
-      }
-      case MoveTarget::ALLIES_AND_FOES: {
-        setup.add(move::added_targets::tags::TargetAlly{});
-        setup.add(move::added_targets::tags::SourceAlly{});
-        break;
-      }
-      case MoveTarget::ALLIES_AND_SELF: {
-        // Deliberately not SourceAlly as the target of AlliesAndSelf moves is the user
-        setup.add(move::added_targets::tags::TargetAlly{});
-        break;
-      }
-      case MoveTarget::RETALIATION: {
-        setup.add(move::tags::Retaliation{});
-        break;
-      }
-      case MoveTarget::RANDOM_FOE: {
-        setup.add(move::tags::RandomFoe{});
-        break;
-      }
-      default: break;
-    }
-  }
-
  public:
   static void run(types::registry& registry, GameMechanics gameMechanic) {
     auto list = registry.view<BuildMoveTag, Move>();
@@ -461,9 +433,6 @@ struct BuildMove {
     if constexpr (forPokedex) {
       setPokedexTargetData(setup, gameMechanic);
       registry.erase<Move>(list.begin(), list.end());
-    }
-    else {
-      setActionTargetData(setup, gameMechanic);
     }
   }
 };

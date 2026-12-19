@@ -3089,75 +3089,171 @@ auto setSourceForAction(Simulation& simulation) {
   return pokesim::internal::EntityFilter<ActionTag, pokesim::tags::Battle>{simulation};
 }
 
-void addAddedTarget(types::registry& registry, Battle battle, Slot allySlot) {
-  const Sides& sides = registry.get<Sides>(battle.val);
-  types::entity allyEntity = slotToAllyPokemonEntity(registry, sides, allySlot);
+template <typename Move>
+struct SetSinglesMoveTargets {
+  static void run(types::handle handle, const Pokedex& pokedex) {
+    switch (pokedex.getStaticValue<Move::target>()) {
+      case MoveTarget::ANY_SINGLE_TARGET:
+      case MoveTarget::ANY_SINGLE_FOE:
+      case MoveTarget::ANY_SINGLE_ALLY:
+      case MoveTarget::ALLY_OR_SELF:
+      case MoveTarget::SELF:
+      case MoveTarget::ALL_FOES:
+      case MoveTarget::ALLIES_AND_FOES:
+      case MoveTarget::ALLIES_AND_SELF:   {
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ALLY_TEAM:
+      case MoveTarget::ALLY_SIDE:
+      case MoveTarget::FOE_SIDE:
+      case MoveTarget::FIELD:     {
+        break;
+      }
+      case MoveTarget::RANDOM_FOE: {
+        handle.emplace<move::tags::RandomFoe>();
+        break;
+      }
+      case MoveTarget::RETALIATION: {
+        handle.emplace<move::tags::Retaliation>();
+        break;
+      }
+
+      default: POKESIM_REQUIRE_FAIL("Target wasn't set properly.");
+    }
+  }
+};
+
+template <typename Move>
+struct SetDoublesMoveTargets {
+  static void run(types::handle handle, const Pokedex& pokedex) {
+    switch (pokedex.getStaticValue<Move::target>()) {
+      case MoveTarget::ANY_SINGLE_ALLY:
+      case MoveTarget::ALLY_OR_SELF:
+      case MoveTarget::SELF:            {
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ANY_SINGLE_TARGET:
+      case MoveTarget::ANY_SINGLE_FOE:    {
+        handle.emplace<move::added_targets::tags::RedirectFromFainted>();
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ALL_FOES: {
+        handle.emplace<move::added_targets::tags::TargetAlly>();
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ALLIES_AND_FOES: {
+        handle.emplace<move::added_targets::tags::TargetAlly>();
+        handle.emplace<move::added_targets::tags::SourceAlly>();
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ALLIES_AND_SELF: {
+        // Deliberately not SourceAlly as the target of AlliesAndSelf moves is the user.
+        handle.emplace<move::added_targets::tags::TargetAlly>();
+        handle.emplace<move::added_targets::tags::RemoveFainted>();
+        break;
+      }
+      case MoveTarget::ALLY_TEAM:
+      case MoveTarget::ALLY_SIDE:
+      case MoveTarget::FOE_SIDE:
+      case MoveTarget::FIELD:     {
+        break;
+      }
+      case MoveTarget::RANDOM_FOE: {
+        handle.emplace<move::tags::RandomFoe>();
+        break;
+      }
+      case MoveTarget::RETALIATION: {
+        handle.emplace<move::tags::Retaliation>();
+        break;
+      }
+      default: POKESIM_REQUIRE_FAIL("Target wasn't set properly.");
+    }
+  }
+};
+
+void addAddedTarget(types::handle handle, const Sides& sides, CurrentAction& action, Slot allySlot, bool checkFainted) {
+  types::entity allyEntity = slotToAllyPokemonEntity(*handle.registry(), sides, allySlot);
   if (allyEntity == entt::null) {
     return;
   }
 
-  CurrentAction& action = registry.get<CurrentAction>(battle.val);
-
-  POKESIM_REQUIRE(!action.targets.empty(), "Added targets should not be the first in the list of targets.");
-
-  if (action.targets.size() == 1U) {
-    registry.emplace<pokesim::tags::AddedRecycledActionMove1>(battle.val);
+  if (checkFainted && handle.registry()->all_of<pokesim::tags::Fainted>(allyEntity)) {
+    return;
   }
-  else {
-    registry.emplace<pokesim::tags::AddedRecycledActionMove2>(battle.val);
-  }
-
   action.targets.push_back(allyEntity);
 }
 
-void addTargetAllyToTargets(types::registry& registry, Battle battle) {
-  TargetSlotName targetSlotName = registry.get<TargetSlotName>(registry.get<CurrentAction>(battle.val).action);
-  addAddedTarget(registry, battle, targetSlotName.val);
+void addTargetAllyToTargets(types::handle handle, const Sides& sides, CurrentAction& action, bool checkFainted) {
+  TargetSlotName targetSlotName = handle.registry()->get<TargetSlotName>(action.action);
+  addAddedTarget(handle, sides, action, targetSlotName.val, checkFainted);
 }
 
-void addUserAllyToTargets(types::registry& registry, Battle battle) {
-  SourceSlotName sourceSlotName = registry.get<SourceSlotName>(registry.get<CurrentAction>(battle.val).action);
-  addAddedTarget(registry, battle, sourceSlotName.val);
+void addUserAllyToTargets(types::handle handle, const Sides& sides, CurrentAction& action) {
+  SourceSlotName sourceSlotName = handle.registry()->get<SourceSlotName>(action.action);
+  addAddedTarget(handle, sides, action, sourceSlotName.val, false);
 }
 
-void setTargetReferenceComponents(types::registry& registry, CurrentAction& action) {
-  for (types::entity target : action.targets) {
-    registry.emplace<pokesim::tags::CurrentActionTarget>(target);
-    registry.emplace<CurrentActionSource>(target, action.source);
+void removeFaintedTargets(types::registry& registry, CurrentAction& action) {
+  auto& targets = action.targets;
+  for (int i = targets.size() - 1; i >= 0; i--) {
+    if (registry.all_of<pokesim::tags::Fainted>(targets[i])) {
+      targets[i] = targets.back();
+      targets.pop_back();
+    }
   }
 }
 
-template <typename RecycledActionMoveType>
-void setActionMoveReferenceComponents(
-  types::handle battleHandle, CurrentAction& action, RecycledActionMoveType actionMove) {
-  types::registry& registry = *battleHandle.registry();
-  types::handle actionMoveHandle{registry, actionMove.val};
-  types::entity target;
+void redirectFromFaintedTargets(types::handle handle, CurrentAction& action, const Sides& sides) {
+  if (!action.targets.empty()) {
+    return;
+  }
+  addTargetAllyToTargets(handle, sides, action, true);
+}
 
+void setTargetReferenceComponents(types::handle handle, CurrentAction& action, RecycledActionMove actionMove) {
+  types::registry& registry = *handle.registry();
   if (action.targets.empty()) {
+    handle.emplace<FailedCurrentActionSource>(action.source);
+    registry.erase<pokesim::tags::CurrentActionSource>(action.source);
+    registry.emplace<pokesim::tags::FailedCurrentActionSource>(action.source);
     return;
   }
 
-  if constexpr (std::is_same_v<RecycledActionMoveType, RecycledActionMove>) {
-    target = action.targets[0];
-  }
-  else if constexpr (std::is_same_v<RecycledActionMoveType, AddedRecycledActionMove1>) {
-    target = action.targets[1];
-  }
-  else if constexpr (std::is_same_v<RecycledActionMoveType, AddedRecycledActionMove2>) {
-    target = action.targets[2];
-  }
-  else {
-    POKESIM_REQUIRE_FAIL("Using a RecycledActionMoveType that isn't associated with a target.");
-  }
+  bool multiTargetMove = action.targets.size() > 1U;
+  for (types::activePokemonIndex i = 0U; i < action.targets.size(); i++) {
+    types::entity target = action.targets[i];
+    registry.emplace<pokesim::tags::CurrentActionTarget>(target);
+    registry.emplace<CurrentActionSource>(target, action.source);
 
-  MoveName move = registry.get<MoveName>(action.action);
-  internal::setupActionMoveBuild(registry, action.source, target, actionMove.val, move.val, false);
+    types::entity targetActionMove;
+    switch (i) {
+      case 0U: targetActionMove = actionMove.val; break;
+      case 1U: targetActionMove = handle.get<AddedRecycledActionMove1>().val; break;
+      case 2U: targetActionMove = handle.get<AddedRecycledActionMove2>().val; break;
+      default: POKESIM_REQUIRE_FAIL("More targets than are supported."); return;
+    }
+
+    MoveName move = registry.get<MoveName>(action.action);
+    internal::setupActionMoveBuild(registry, action.source, target, targetActionMove, move.val, false);
+    if (multiTargetMove) {
+      registry.emplace<move::doubles_target::tags::MultiTarget>(targetActionMove);
+    }
+  }
 }
 
-void setActionMoveData(Simulation& simulation) {
-  simulation.addToEntities<pokesim::tags::SimulateTurn, pokesim::internal::tags::BuildActionMove>();
-  simulation.pokedex().buildMoves(simulation.registry);
+void setSinglesMoveTargetComponents(types::handle handle, CurrentAction action, const Pokedex& pokedex) {
+  MoveName move = handle.registry()->get<MoveName>(action.action);
+  dex::enumToTag<SetSinglesMoveTargets>(move.val, handle, pokedex);
+}
+
+void setDoublesMoveTargetComponents(types::handle handle, CurrentAction action, const Pokedex& pokedex) {
+  MoveName move = handle.registry()->get<MoveName>(action.action);
+  dex::enumToTag<SetDoublesMoveTargets>(move.val, handle, pokedex);
 }
 
 void setCurrentActionMoveSlot(types::handle handle, CurrentAction& action) {
@@ -3175,32 +3271,39 @@ void setMoveTargets(Simulation& simulation) {
     return;
   }
 
-  battleFilter.view<internal::setCurrentActionMoveTarget>(simulation);
-
-  battleFilter.view<setActionMoveReferenceComponents<RecycledActionMove>>();
-  setActionMoveData(simulation);
-  simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
+  battleFilter.view<internal::setCurrentActionMoveTarget>();
+  if (simulation.isBattleFormat(BattleFormat::SINGLES)) {
+    battleFilter.view<setSinglesMoveTargetComponents>(simulation.pokedex());
+  }
+  else {
+    battleFilter.view<setDoublesMoveTargetComponents>(simulation.pokedex());
+  }
 
   internal::runModifyTarget(simulation);
   if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
-    simulation
-      .view<addTargetAllyToTargets, Tags<pokesim::tags::CurrentActionMove, move::added_targets::tags::TargetAlly>>();
-    simulation
-      .view<addUserAllyToTargets, Tags<pokesim::tags::CurrentActionMove, move::added_targets::tags::SourceAlly>>();
+    battleFilter.view<addTargetAllyToTargets, Tags<move::added_targets::tags::TargetAlly>>(false);
+    battleFilter.view<addUserAllyToTargets, Tags<move::added_targets::tags::SourceAlly>>();
+  }
 
-    battleFilter.view<
-      setActionMoveReferenceComponents<AddedRecycledActionMove1>,
-      Tags<pokesim::tags::AddedRecycledActionMove1>>();
-    battleFilter.view<
-      setActionMoveReferenceComponents<AddedRecycledActionMove2>,
-      Tags<pokesim::tags::AddedRecycledActionMove2>>();
-    setActionMoveData(simulation);
-    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove1, pokesim::tags::Battle>();
-    simulation.eraseFromEntities<pokesim::tags::AddedRecycledActionMove2, pokesim::tags::Battle>();
-    simulation.eraseFromEntities<pokesim::internal::tags::BuildActionMove>();
+  simulation.view<removeFaintedTargets, Tags<move::added_targets::tags::RemoveFainted>>();
+
+  if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
+    simulation.view<redirectFromFaintedTargets, Tags<move::added_targets::tags::RedirectFromFainted>>();
   }
 
   battleFilter.view<setTargetReferenceComponents>();
+  POKESIM_REQUIRE(
+    (!simulation.isBattleFormat(BattleFormat::SINGLES) ||
+     simulation.hasNone<move::doubles_target::tags::MultiTarget, pokesim::tags::SimulateTurn>()),
+    "Multi-target moves are not possible in single battles");
+  simulation.addToEntities<pokesim::tags::SimulateTurn, pokesim::internal::tags::BuildActionMove>();
+  simulation.pokedex().buildMoves(simulation.registry);
+  simulation.registry.clear<
+    pokesim::internal::tags::BuildActionMove,
+    move::added_targets::tags::SourceAlly,
+    move::added_targets::tags::TargetAlly,
+    move::added_targets::tags::RemoveFainted,
+    move::added_targets::tags::RedirectFromFainted>();
 }
 
 void swapPokemonSlots(types::registry& registry, const CurrentAction& action, const Sides& sides) {
@@ -3210,7 +3313,6 @@ void swapPokemonSlots(types::registry& registry, const CurrentAction& action, co
 }
 
 void useMove(Simulation& simulation) {
-  // ModifyTarget
   // ModifyType
   internal::runModifyMove(simulation);
   internal::runSetBasePower(simulation);
@@ -3474,7 +3576,7 @@ void nextTurn(Simulation& simulation) {
 
 void cloneToPreventInputChanges(Simulation& simulation) {
   getBattleFilter(simulation).addToSelected<pokesim::tags::CloneFrom>();
-  const auto entityMap = clone(simulation.registry, 1U);
+  const auto entityMap = clone(simulation, 1U);
   for (const auto& inputBattleMapping : entityMap) {
     types::entity original = inputBattleMapping.first;
     if (simulation.registry.all_of<pokesim::tags::SimulateTurn>(original)) {
@@ -3820,7 +3922,7 @@ void randomChanceEvent(
         }
 
         registry.insert<pokesim::tags::CloneFrom>(battleEntities.begin(), battleEntities.end());
-        auto clonedEntityMap = clone(registry, eventCount - 1U);
+        auto clonedEntityMap = clone(simulation, eventCount - 1U);
 
         assignClonesToEvents(registry, clonedEntityMap, chanceEntities);
       }
@@ -3832,7 +3934,7 @@ void randomChanceEvent(
       registry.view<Battle, Random>().each(assignCloneTags);
 
       types::entityVector chanceEntities{chanceEntityView.begin(), chanceEntityView.end()};
-      auto clonedEntityMap = clone(registry, cloneCount);
+      auto clonedEntityMap = clone(simulation, cloneCount);
 
       assignClonesToEvents(registry, clonedEntityMap, chanceEntities);
     }
@@ -5112,15 +5214,16 @@ static constexpr std::array<Species, 16U> SUPPORTED_SPECIES{
   Species::DRAGAPULT,
 };
 
-static constexpr std::array<Move, 36U> SUPPORTED_MOVES{
-  Move::AGILITY,      Move::ALLY_SWITCH,    Move::AMNESIA,       Move::BULK_UP,      Move::CHILLING_WATER,
-  Move::CLOSE_COMBAT, Move::CONFIDE,        Move::DOUBLE_TEAM,   Move::FLASH_CANNON, Move::FURY_ATTACK,
-  Move::GLARE,        Move::GROWL,          Move::HONE_CLAWS,    Move::IRON_DEFENSE, Move::KINGS_SHIELD,
-  Move::KNOCK_OFF,    Move::LEAFAGE,        Move::LOW_SWEEP,     Move::MOONBLAST,    Move::MUD_SLAP,
-  Move::NASTY_PLOT,   Move::NOBLE_ROAR,     Move::QUICK_ATTACK,  Move::QUIVER_DANCE, Move::REFLECT,
-  Move::REVERSAL,     Move::SPIRIT_SHACKLE, Move::SPLASH,        Move::SWORDS_DANCE, Move::TACKLE,
-  Move::THUNDERBOLT,  Move::TRANSFORM,      Move::TRIPLE_ARROWS, Move::VOLT_SWITCH,  Move::WILL_O_WISP,
-  Move::ZAP_CANNON,
+static constexpr std::array<Move, 43U> SUPPORTED_MOVES{
+  Move::AGILITY,        Move::ALLY_SWITCH,    Move::AMNESIA,      Move::BUBBLE,       Move::BULK_UP,
+  Move::CHILLING_WATER, Move::CLOSE_COMBAT,   Move::CONFIDE,      Move::DOUBLE_TEAM,  Move::EARTHQUAKE,
+  Move::FLASH_CANNON,   Move::FURY_ATTACK,    Move::GLARE,        Move::GROWL,        Move::HEAT_WAVE,
+  Move::HONE_CLAWS,     Move::HOWL,           Move::IRON_DEFENSE, Move::KINGS_SHIELD, Move::KNOCK_OFF,
+  Move::LEAFAGE,        Move::LOW_SWEEP,      Move::MOONBLAST,    Move::MUD_SLAP,     Move::NASTY_PLOT,
+  Move::NOBLE_ROAR,     Move::QUICK_ATTACK,   Move::QUIVER_DANCE, Move::RAZOR_LEAF,   Move::REFLECT,
+  Move::REVERSAL,       Move::SPIRIT_SHACKLE, Move::SPLASH,       Move::SURF,         Move::SWIFT,
+  Move::SWORDS_DANCE,   Move::TACKLE,         Move::THUNDERBOLT,  Move::TRANSFORM,    Move::TRIPLE_ARROWS,
+  Move::VOLT_SWITCH,    Move::WILL_O_WISP,    Move::ZAP_CANNON,
 };
 
 static constexpr std::array<Ability, 20U> SUPPORTED_ABILITIES{
@@ -5552,34 +5655,6 @@ struct BuildMove {
     }
   }
 
-  static void setActionTargetData(EntitySetup& setup, GameMechanics gameMechanic) {
-    switch (Move::target(gameMechanic)) {
-      case MoveTarget::ALL_FOES: {
-        setup.add(move::added_targets::tags::TargetAlly{});
-        break;
-      }
-      case MoveTarget::ALLIES_AND_FOES: {
-        setup.add(move::added_targets::tags::TargetAlly{});
-        setup.add(move::added_targets::tags::SourceAlly{});
-        break;
-      }
-      case MoveTarget::ALLIES_AND_SELF: {
-        // Deliberately not SourceAlly as the target of AlliesAndSelf moves is the user
-        setup.add(move::added_targets::tags::TargetAlly{});
-        break;
-      }
-      case MoveTarget::RETALIATION: {
-        setup.add(move::tags::Retaliation{});
-        break;
-      }
-      case MoveTarget::RANDOM_FOE: {
-        setup.add(move::tags::RandomFoe{});
-        break;
-      }
-      default: break;
-    }
-  }
-
  public:
   static void run(types::registry& registry, GameMechanics gameMechanic) {
     auto list = registry.view<BuildMoveTag, Move>();
@@ -5676,9 +5751,6 @@ struct BuildMove {
     if constexpr (forPokedex) {
       setPokedexTargetData(setup, gameMechanic);
       registry.erase<Move>(list.begin(), list.end());
-    }
-    else {
-      setActionTargetData(setup, gameMechanic);
     }
   }
 };
@@ -7424,6 +7496,10 @@ void checkForAndApplyTypeEffectiveness(
   modifier.typeEffectiveness = getAttackEffectiveness(defenderTypes, type.val, pokedex.typeChart());
 }
 
+void applyMultiTargetModifier(Damage& damage) {
+  damage.val = (types::damage)(internal::fixedPointMultiply(damage.val, Constants::MULTI_TARGET_MODIFIER));
+}
+
 void applyCritDamageIncrease(Damage& damage, types::effectMultiplier critMultiplier) {
   damage.val = (types::damage)(damage.val * critMultiplier);
 }
@@ -8197,6 +8273,9 @@ void calcDamage(Simulation& simulation) {
   setDamageFormulaVariables(simulation);
 
   moveFilter.view<calculateBaseDamage>();
+  if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
+    moveFilter.view<applyMultiTargetModifier, Tags<move::doubles_target::tags::MultiTarget>>();
+  }
   moveFilter.view<applyCritDamageIncrease, Tags<tags::Crit>>(
     simulation.pokedex().getStaticValue<MechanicConstants::CRIT_MULTIPLIER>());
 
@@ -9404,25 +9483,9 @@ void setCurrentActionSwitchTarget(types::handle battleHandle, const Sides& sides
   action.targets = {targetEntity};
 }
 
-void setCurrentActionMoveTarget(
-  types::handle battleHandle, const Sides& sides, CurrentAction& action, const Simulation& simulation) {
-  types::registry& registry = *battleHandle.registry();
-  types::entity targetEntity = getActionEntity<TargetSlotName>(registry, sides, action);
-
-  bool pickedTarget = false;
-  if (!registry.any_of<pokesim::tags::Fainted>(targetEntity)) {
-    pickedTarget = true;
-  }
-  else if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
-    // Set tag to get random target after this function exits
-  }
-
-  if (pickedTarget) {
-    action.targets.push_back(targetEntity);
-  }
-  else {
-    registry.erase<pokesim::tags::CurrentActionSource>(action.source);
-  }
+void setCurrentActionMoveTarget(types::handle handle, const Sides& sides, CurrentAction& action) {
+  types::entity targetEntity = getActionEntity<TargetSlotName>(*handle.registry(), sides, action);
+  action.targets.push_back(targetEntity);
 }
 
 // TODO(aed3): Take in another parameter for whether this move counts as a fail and only use that parameter if the
@@ -9446,7 +9509,7 @@ void setFailedActionMove(
   }
 
   if (moveHandle.all_of<pokesim::tags::SimulateTurn>()) {
-    registry.erase<CurrentActionMoveSlot>(battle.val);
+    registry.remove<CurrentActionMoveSlot>(battle.val);
     updateCurrentActionTargets(registry, registry.get<CurrentAction>(battle.val));
   }
 }
@@ -9481,6 +9544,7 @@ void clearMoveAction(Simulation& simulation) {
     pokesim::move::tags::Sound,
     pokesim::move::tags::Stall,
     pokesim::move::tags::VariableHitCount,
+    pokesim::move::doubles_target::tags::MultiTarget,
     CritStageBoost,
     BaseEffectChance,
     Accuracy,
@@ -10047,6 +10111,25 @@ void remapEventStack(types::registry& registry, const types::ClonedEntityMap& en
   }
 }
 
+template <typename RandomStack>
+void remapRandomStack(types::registry& registry, const types::ClonedEntityMap& entityMap) {
+  for (auto [clonedEntity, cloneTo, randomStack] : registry.view<CloneTo, RandomStack>().each()) {
+    for (auto& pair : randomStack.val) {
+      remapEntity(pair.second, cloneTo, entityMap);
+    }
+  }
+}
+
+void remapRandomStacks(types::registry& registry, const types::ClonedEntityMap& entityMap) {
+  remapEntityListMembers<internal::RandomEqualChanceStack>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<2U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<3U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<4U>>(registry, entityMap);
+  remapRandomStack<internal::RandomEventChancesStack<5U>>(registry, entityMap);
+  remapRandomStack<internal::RandomBinaryProbabilityStack>(registry, entityMap);
+  remapRandomStack<internal::RandomEventCountStack>(registry, entityMap);
+}
+
 template <typename Component>
 void remapComponentEntities(types::registry& registry, const types::ClonedEntityMap& entityMap) {
   if constexpr (std::is_same_v<decltype(Component::val), types::entity>) {
@@ -10058,7 +10141,8 @@ void remapComponentEntities(types::registry& registry, const types::ClonedEntity
 }
 }  // namespace
 
-types::ClonedEntityMap clone(types::registry& registry, std::optional<types::entityIndex> cloneCount) {
+types::ClonedEntityMap clone(Simulation& simulation, std::optional<types::entityIndex> cloneCount) {
+  types::registry& registry = simulation.registry;
   types::entityIndex count = cloneCount.value_or(1U);
   types::ClonedEntityMap entityMap, battleMap;
   if (count == 0U) {
@@ -10101,8 +10185,6 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
 
   // Not simplified further to a, for example, packed template type list, to make debugging what type went wrong easier
   remapComponentEntities<ActiveWithUpdateEvents>(registry, entityMap);
-  remapComponentEntities<AddedRecycledActionMove1>(registry, entityMap);
-  remapComponentEntities<AddedRecycledActionMove2>(registry, entityMap);
   remapComponentEntities<Battle>(registry, entityMap);
   remapComponentEntities<CurrentActionMovesAsSource>(registry, entityMap);
   remapComponentEntities<CurrentActionMovesAsTarget>(registry, entityMap);
@@ -10128,6 +10210,12 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   remapCurrentAction(registry, entityMap);
   remapEventStack(registry, entityMap);
 
+  if (simulation.isBattleFormat(BattleFormat::DOUBLES)) {
+    remapComponentEntities<AddedRecycledActionMove1>(registry, entityMap);
+    remapComponentEntities<AddedRecycledActionMove2>(registry, entityMap);
+    remapRandomStacks(registry, entityMap);
+  }
+
   registry.clear<CloneTo, tags::CloneFrom>();
 
   for (const auto& [originalBattle, clonedBattles] : battleMap) {
@@ -10152,7 +10240,8 @@ types::ClonedEntityMap clone(types::registry& registry, std::optional<types::ent
   return entityMap;
 }
 
-void deleteClones(types::registry& registry) {
+void deleteClones(Simulation& simulation) {
+  types::registry& registry = simulation.registry;
   deleteBattle(registry);
   deleteSide(registry);
   deleteAction(registry);
@@ -10617,7 +10706,7 @@ void createAppliedEffectBattles(Simulation& simulation) {
       simulation.registry.insert<pokesim::tags::CloneFrom>(battleEntities.begin(), battleEntities.end());
     }
 
-    auto clonedEntityMap = clone(simulation.registry, cloneCount);
+    auto clonedEntityMap = clone(simulation, cloneCount);
 
     for (types::entity battleEntity : battleEntities) {
       assignInputsToClones(simulation, cloneCount, battleEntity, clonedEntityMap);
@@ -10758,7 +10847,7 @@ void clearRunVariables(Simulation& simulation) {
   simulation.view<restoreInputs>();
 
   simulation.addToEntities<pokesim::tags::CloneToRemove, tags::BattleCloneForCalculation>();
-  deleteClones(registry);
+  deleteClones(simulation);
 
   registry.clear<
     GroupedInputs,

@@ -21,10 +21,16 @@ struct RandomFoe {};
 namespace added_targets::tags {
 struct TargetAlly {};
 struct SourceAlly {};
+struct RedirectFromFainted {};
+struct RemoveFainted {};
 }  // namespace added_targets::tags
 
 namespace singles_target::tags {
 struct Self {};
 struct Foe {};
 }  // namespace singles_target::tags
+
+namespace doubles_target::tags {
+struct MultiTarget {};
+}  // namespace doubles_target::tags
 }  // namespace pokesim::move

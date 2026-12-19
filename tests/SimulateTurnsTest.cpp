@@ -453,6 +453,292 @@ TEST_CASE("Speed Ties", "[Simulation][SimulateTurn][DoubleBattle][ActionQueue]")
   }
 }
 
+TEST_CASE("Multi-target moves", "[Simulation][SimulateTurn][DoubleBattle]") {
+  TestSimulation test{GameMechanics::SCARLET_VIOLET, BattleFormat::DOUBLES};
+
+  SECTION("All Foes") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::GROWL),
+        test.pokemon(dex::Species::AMPHAROS, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::GARDEVOIR, dex::Move::SPLASH),
+        test.pokemon(dex::Species::PANGORO, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::GROWL, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto entities = test.simulateOneNonBranchingBattle();
+    test.checks.checkUsedMovePokemon(entities.p1A);
+    test.checks.checkUsedMovePokemon(entities.p1B);
+    test.checks.checkUsedMovePokemon<AtkBoost, stat::EffectiveAtk>(entities.p2A);
+    test.checks.checkUsedMovePokemon<AtkBoost, stat::EffectiveAtk>(entities.p2B);
+
+    REQUIRE(test.registry().all_of<AtkBoost>(entities.p2A));
+    REQUIRE(test.registry().all_of<AtkBoost>(entities.p2B));
+  }
+
+  SECTION("All Foes, hits one target") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::GARDEVOIR, dex::Move::SWIFT),
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::SPLASH)),
+      test.side(test.pokemon(dex::Species::PANGORO, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::SWIFT, dex::Move::SPLASH, dex::Move::SPLASH, TestSimulation::SkipDecision{}));
+
+    auto entities = test.simulateOneNonBranchingBattle();
+    test.checks.checkUsedMovePokemon(entities.p1A);
+    test.checks.checkUsedMovePokemon(entities.p1B);
+    test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p2A);
+
+    REQUIRE(test.registry().get<stat::CurrentHp>(entities.p2A).val == 211U);
+  }
+
+  SECTION("All Foes, can miss") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::DECIDUEYE, dex::Move::RAZOR_LEAF),
+        test.pokemon(dex::Species::CLAYDOL, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::GARDEVOIR, dex::Move::SPLASH),
+        test.pokemon(dex::Species::PANGORO, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::RAZOR_LEAF, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto battleEntitiesList = test.simulateOneBranchingBattle();
+    REQUIRE(battleEntitiesList.size() == 4U);
+
+    entt::dense_set<std::uint8_t> possibilities;
+    for (auto& entities : battleEntitiesList) {
+      std::uint8_t possibility = 0U;
+      Probability probability = test.registry().get<Probability>(entities.battle);
+      test.checks.checkUsedMovePokemon(entities.p1A);
+      test.checks.checkUsedMovePokemon(entities.p1B);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p2A);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p2B);
+
+      auto [initial2AHp, current2AHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2A);
+      auto [initial2BHp, current2BHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2B);
+
+      if (initial2AHp.val == current2AHp.val) {
+        possibility += 1U;
+      }
+      else {
+        REQUIRE(current2AHp.val == 161U);
+      }
+      if (initial2BHp.val == current2BHp.val) {
+        possibility += 2U;
+      }
+      else {
+        REQUIRE(current2BHp.val == 228U);
+      }
+
+      switch (possibility) {
+        case 0:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.95F * 0.95F)); break;
+        case 1:
+        case 2:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.95F * 0.05F)); break;
+        case 3:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.05F * 0.05F)); break;
+        default: FAIL();
+      }
+
+      possibilities.insert(possibility);
+    }
+
+    REQUIRE(possibilities.size() == 4U);
+  }
+
+  SECTION("All Foes, secondary effect") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::BUBBLE),
+        test.pokemon(dex::Species::AMPHAROS, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::DRAGAPULT, dex::Move::SPLASH),
+        test.pokemon(dex::Species::RIBOMBEE, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::BUBBLE, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto battleEntitiesList = test.simulateOneBranchingBattle();
+    REQUIRE(battleEntitiesList.size() == 4U);
+
+    types::registry& registry = test.registry();
+    entt::dense_set<std::uint8_t> possibilities;
+    for (auto& entities : battleEntitiesList) {
+      std::uint8_t possibility = 0U;
+      Probability probability = registry.get<Probability>(entities.battle);
+      test.checks.checkUsedMovePokemon(entities.p1A);
+      test.checks.checkUsedMovePokemon(entities.p1B);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp, SpeBoost, stat::EffectiveSpe>(entities.p2A);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp, SpeBoost, stat::EffectiveSpe>(entities.p2B);
+
+      auto [initial2AHp, current2AHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2A);
+      auto [initial2BHp, current2BHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2B);
+
+      REQUIRE(initial2AHp.val != current2AHp.val);
+      REQUIRE(initial2BHp.val != current2BHp.val);
+
+      if (registry.all_of<SpeBoost>(entities.p2A)) {
+        possibility += 1U;
+      }
+      if (registry.all_of<SpeBoost>(entities.p2B)) {
+        possibility += 2U;
+      }
+
+      switch (possibility) {
+        case 0:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.9F)); break;
+        case 1:
+        case 2:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.1F)); break;
+        case 3:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.1F * 0.1F)); break;
+        default: FAIL();
+      }
+
+      possibilities.insert(possibility);
+    }
+
+    REQUIRE(possibilities.size() == 4U);
+  }
+
+  SECTION("All Foes, secondary effect, can miss") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::BRAVIARY, dex::Ability::DEFIANT, dex::Move::HEAT_WAVE),
+        test.pokemon(dex::Species::GRIMMSNARL, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::SPLASH),
+        test.pokemon(dex::Species::AMPHAROS, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::HEAT_WAVE, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto battleEntitiesList = test.simulateOneBranchingBattle();
+    REQUIRE(battleEntitiesList.size() == 9U);
+
+    types::registry& registry = test.registry();
+    entt::dense_set<std::uint8_t> possibilities;
+    for (auto& entities : battleEntitiesList) {
+      std::uint8_t possibility = 0U;
+      Probability probability = registry.get<Probability>(entities.battle);
+      test.checks.checkUsedMovePokemon(entities.p1A);
+      test.checks.checkUsedMovePokemon(entities.p1B);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp, tags::HasStatus, dex::Burn>(entities.p2A);
+      test.checks.checkUsedMovePokemon<stat::CurrentHp, tags::HasStatus, dex::Burn>(entities.p2B);
+
+      auto [initial2AHp, current2AHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2A);
+      auto [initial2BHp, current2BHp] = test.checks.getInitialAndCurrent<stat::CurrentHp>(entities.p2B);
+      bool p2ABurned = registry.all_of<dex::Burn>(entities.p2A);
+      bool p2BBurned = registry.all_of<dex::Burn>(entities.p2B);
+
+      if (initial2AHp.val == current2AHp.val) {
+        possibility += 1U;
+        REQUIRE_FALSE(p2ABurned);
+      }
+      else if (p2ABurned) {
+        possibility += 4U;
+        REQUIRE(current2AHp.val == 226U);
+      }
+      else {
+        REQUIRE(current2AHp.val == 243U);
+      }
+
+      if (initial2BHp.val == current2BHp.val) {
+        possibility += 2U;
+        REQUIRE_FALSE(p2BBurned);
+      }
+      else if (p2BBurned) {
+        possibility += 8U;
+        REQUIRE(current2BHp.val == 232U);
+      }
+      else {
+        REQUIRE(current2BHp.val == 250U);
+      }
+
+      switch (possibility) {
+        case 0:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.9F * 0.9F * 0.9F)); break;
+        case 1:
+        case 2:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.9F * 0.1F * 1)); break;
+        case 3:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.1F * 1 * 0.1F * 1)); break;
+        case 4:
+        case 8:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.1F * 0.9F * 0.9F)); break;
+        case 6:
+        case 9:  REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.1F * 0.1F * 1)); break;
+        case 12: REQUIRE_THAT(probability.val, Catch::Matchers::WithinRel(0.9F * 0.1F * 0.9F * 0.1F)); break;
+        default: FAIL();
+      }
+
+      possibilities.insert(possibility);
+    }
+
+    REQUIRE(possibilities.size() == 9U);
+  }
+
+  SECTION("Allies and Foes") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::SURF),
+        test.pokemon(dex::Species::AMPHAROS, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::GARDEVOIR, dex::Move::SPLASH),
+        test.pokemon(dex::Species::PANGORO, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::SURF, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto entities = test.simulateOneNonBranchingBattle();
+    test.checks.checkUsedMovePokemon(entities.p1A);
+    test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p1B);
+    test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p2A);
+    test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p2B);
+
+    types::registry& registry = test.registry();
+    REQUIRE(registry.get<stat::CurrentHp>(entities.p1B).val == 185U);
+    REQUIRE(registry.get<stat::CurrentHp>(entities.p2A).val == 162U);
+    REQUIRE(registry.get<stat::CurrentHp>(entities.p2B).val == 168U);
+  }
+
+  SECTION("Allies and Foes, immunities") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::PANGORO, dex::Move::EARTHQUAKE),
+        test.pokemon(dex::Species::RIBOMBEE, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::CLAYDOL, dex::Move::SPLASH),
+        test.pokemon(dex::Species::BRAVIARY, dex::Ability::DEFIANT, dex::Move::SPLASH)),
+      test.turnDecision(dex::Move::EARTHQUAKE, dex::Move::SPLASH, dex::Move::SPLASH, dex::Move::SPLASH));
+
+    auto entities = test.simulateOneNonBranchingBattle();
+    test.checks.checkUsedMovePokemon(entities.p1A);
+    test.checks.checkUsedMovePokemon<stat::CurrentHp>(entities.p1B);
+    test.checks.checkUsedMovePokemon(entities.p2A);
+    test.checks.checkUsedMovePokemon(entities.p2B);
+
+    REQUIRE(test.registry().get<stat::CurrentHp>(entities.p1B).val == 166U);
+  }
+
+  SECTION("Allies and Self") {
+    test.setupBattle(
+      Turn{1U},
+      test.side(
+        test.pokemon(dex::Species::PANGORO, dex::Move::HOWL),
+        test.pokemon(dex::Species::GARDEVOIR, dex::Move::SPLASH)),
+      test.side(
+        test.pokemon(dex::Species::AMPHAROS, dex::Move::SPLASH),
+        test.pokemon(dex::Species::EMPOLEON, dex::Move::SPLASH)),
+      test.turnDecision(
+        MoveDecision{Slot::P1A, Slot::P1A, dex::Move::HOWL},
+        dex::Move::SPLASH,
+        dex::Move::SPLASH,
+        dex::Move::SPLASH));
+
+    auto entities = test.simulateOneNonBranchingBattle();
+    test.checks.checkUsedMovePokemon<AtkBoost, stat::EffectiveAtk>(entities.p1A);
+    test.checks.checkUsedMovePokemon<AtkBoost, stat::EffectiveAtk>(entities.p1B);
+    test.checks.checkUsedMovePokemon(entities.p2A);
+    test.checks.checkUsedMovePokemon(entities.p2B);
+
+    REQUIRE(test.registry().all_of<AtkBoost>(entities.p1A));
+    REQUIRE(test.registry().all_of<AtkBoost>(entities.p1B));
+  }
+}
+
 TEST_CASE("Decisions", "[Simulation][SimulateTurn][ActionQueue]") {
   BattleFormat battleFormat = GENERATE(BattleFormat::SINGLES, BattleFormat::DOUBLES);
   bool teamPreview = GENERATE(false, true);
