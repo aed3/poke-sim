@@ -8,7 +8,11 @@
 namespace pokesim {
 // Contains the types a species has
 struct SpeciesTypes {
-  std::array<dex::Type, Constants::TYPES_PER_POKEMON> val{};
+  std::array<dex::Type, Constants::TYPES_PER_POKEMON> val{dex::Type::NO_TYPE, dex::Type::NO_TYPE};
+
+  constexpr SpeciesTypes() {};
+  constexpr SpeciesTypes(dex::Type type1) { val[0] = type1; };
+  constexpr SpeciesTypes(dex::Type type1, dex::Type type2) : val({type1, type2}) {};
 
   constexpr dex::Type& type1() { return val[0]; };
   constexpr dex::Type& type2() { return val[1]; };

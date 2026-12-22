@@ -60,13 +60,16 @@ struct NaturesTable {
  private:
   using natureEnumType = std::underlying_type_t<dex::Nature>;
 
-  static constexpr std::array<internal::NaturePlusMinus, dex::TOTAL_NATURE_COUNT + 1U> list = {
-    0U,  1U,  2U,  3U,  4U,  5U,  6U,  7U,  8U,  9U,  10U, 11U, 12U,
-    13U, 14U, 15U, 16U, 17U, 18U, 19U, 20U, 21U, 22U, 23U, 24U, 25U,
+  static constexpr std::array<internal::NaturePlusMinus, dex::TOTAL_NATURE_COUNT> list = {
+    0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 12U, 13U, 14U, 15U, 16U, 17U, 18U, 19U, 20U, 21U, 22U, 23U, 24U,
   };
 
  public:
-  static constexpr dex::Stat plus(dex::Nature nature) { return list.at((natureEnumType)nature).plus; }
-  static constexpr dex::Stat minus(dex::Nature nature) { return list.at((natureEnumType)nature).minus; }
+  static constexpr dex::Stat plus(dex::Nature nature) {
+    return nature == dex::Nature::NO_NATURE ? dex::Stat::NONE : list.at((natureEnumType)nature).plus;
+  }
+  static constexpr dex::Stat minus(dex::Nature nature) {
+    return nature == dex::Nature::NO_NATURE ? dex::Stat::NONE : list.at((natureEnumType)nature).minus;
+  }
 };
 }  // namespace pokesim

@@ -59,4 +59,4 @@ module.exports = {
   ignoredFiles,
   writeCppFile,
   noBase,
-}
+};

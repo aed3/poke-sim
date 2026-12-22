@@ -134,7 +134,7 @@ struct Random {
     info.ability = pickAbility(rngState, info.species, pokedex);
 
     info.gender = (dex::Gender)internal::nextBoundedRandomValue(rngState, dex::TOTAL_GENDER_COUNT);
-    info.nature = (dex::Nature)internal::nextBoundedRandomValue(rngState, dex::TOTAL_NATURE_COUNT + 1U);
+    info.nature = (dex::Nature)internal::nextBoundedRandomValue(rngState, dex::TOTAL_NATURE_COUNT);
 
     info.evs.hp = pickFromBounds<Constants::PokemonEv>(rngState);
     info.evs.atk = pickFromBounds<Constants::PokemonEv>(rngState);

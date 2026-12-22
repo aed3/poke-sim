@@ -7,7 +7,6 @@
 #include <Battle/Pokemon/ManagePokemonState.hpp>
 #include <CalcDamage/Helpers.hpp>
 #include <Components/ActionQueue.hpp>
-#include <Components/AddedTargets.hpp>
 #include <Components/CloneFromCloneTo.hpp>
 #include <Components/Current.hpp>
 #include <Components/DisabledMoveSlots.hpp>

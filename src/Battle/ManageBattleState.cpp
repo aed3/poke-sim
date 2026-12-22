@@ -6,7 +6,6 @@
 #include <Battle/Side/ManageSideState.hpp>
 #include <Components/Accuracy.hpp>
 #include <Components/ActionQueue.hpp>
-#include <Components/AddedTargets.hpp>
 #include <Components/BaseEffectChance.hpp>
 #include <Components/BasePower.hpp>
 #include <Components/Boosts.hpp>

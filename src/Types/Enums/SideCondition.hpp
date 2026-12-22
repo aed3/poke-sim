@@ -23,9 +23,7 @@ enum class SideCondition : std::uint8_t {
   TOXIC_SPIKES,
   WATER_PLEDGE,
   WIDE_GUARD,
-
-  SIDE_CONDITION_TOTAL,
 };
 
-static constexpr std::uint8_t TOTAL_SIDE_CONDITION_COUNT = (std::uint8_t)SideCondition::SIDE_CONDITION_TOTAL - 1U;
+static constexpr std::uint8_t TOTAL_SIDE_CONDITION_COUNT = 18U;
 }  // namespace pokesim::dex

@@ -5,10 +5,34 @@
 namespace pokesim::dex {
 // Pokemon nature name
 enum class Nature : std::uint8_t {
-  // clang-format off
-  NO_NATURE = 0U, ADAMANT, BASHFUL, BOLD, BRAVE, CALM, CAREFUL, DOCILE, GENTLE, HARDY, HASTY, IMPISH, JOLLY, LAX, LONELY, MILD, MODEST, NAIVE, NAUGHTY, QUIET, QUIRKY, RASH, RELAXED, SASSY, SERIOUS, TIMID, NATURE_TOTAL
-  // clang-format on
+  HARDY = 0U,
+  LONELY = 1U,
+  BRAVE = 2U,
+  ADAMANT = 3U,
+  NAUGHTY = 4U,
+  BOLD = 5U,
+  DOCILE = 6U,
+  RELAXED = 7U,
+  IMPISH = 8U,
+  LAX = 9U,
+  TIMID = 10U,
+  HASTY = 11U,
+  SERIOUS = 12U,
+  JOLLY = 13U,
+  NAIVE = 14U,
+  MODEST = 15U,
+  MILD = 16U,
+  QUIET = 17U,
+  BASHFUL = 18U,
+  RASH = 19U,
+  CALM = 20U,
+  GENTLE = 21U,
+  SASSY = 22U,
+  CAREFUL = 23U,
+  QUIRKY = 24U,
+
+  NO_NATURE = 255U,
 };
 
-static constexpr std::uint8_t TOTAL_NATURE_COUNT = (std::uint8_t)Nature::NATURE_TOTAL - 1U;
+static constexpr std::uint8_t TOTAL_NATURE_COUNT = 25U;
 }  // namespace pokesim::dex

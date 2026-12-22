@@ -16,7 +16,6 @@ namespace pokesim {
 struct Accuracy;
 struct ActionQueueItem;
 struct ActionQueue;
-struct AddedTargets;
 struct BaseEffectChance;
 struct BasePower;
 struct AtkBoost;
@@ -231,9 +230,6 @@ void check(const ActionQueueItem&);
 
 template <>
 void check(const ActionQueue&);
-
-template <>
-void check(const AddedTargets&);
 
 template <>
 void check(const analyze_effect::EffectTarget&, const types::registry&);

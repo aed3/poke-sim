@@ -4,10 +4,15 @@
 
 namespace pokesim::dex {
 enum class Weather : std::uint8_t {
-  // clang-format off
-  NO_WEATHER = 0U, WEATHER_TOTAL
-  // clang-format on
+  NO_WEATHER = 0U,
+  RAIN_DANCE,
+  SUNNY_DAY,
+  SANDSTORM,
+  HAIL,
+  DESOLATE_LAND,
+  PRIMORDIAL_SEA,
+  SNOWSCAPE,
 };
 
-static constexpr std::uint8_t TOTAL_WEATHER_COUNT = (std::uint8_t)Weather::WEATHER_TOTAL - 1U;
+static constexpr std::uint8_t TOTAL_WEATHER_COUNT = 7U;
 }  // namespace pokesim::dex

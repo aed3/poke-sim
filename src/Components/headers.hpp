@@ -4,7 +4,6 @@
 
 #include "Accuracy.hpp"
 #include "ActionQueue.hpp"
-#include "AddedTargets.hpp"
 #include "AnalyzeEffect/Aliases.hpp"
 #include "AnalyzeEffect/AnalyzeEffectInputs.hpp"
 #include "AnalyzeEffect/RemovedEffect.hpp"
@@ -95,7 +94,6 @@
 #include "Tags/SideTags.hpp"
 #include "Tags/SimulationTags.hpp"
 #include "Tags/TargetTags.hpp"
-#include "Tags/TypeTags.hpp"
 #include "Tags/VolatileTags.hpp"
 #include "TeamRemaining.hpp"
 #include "TransformedFrom.hpp"

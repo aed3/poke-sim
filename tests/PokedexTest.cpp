@@ -140,7 +140,6 @@ TEST_CASE("Pokedex Data Building: Move", "[Pokedex]") {
     REQUIRE(pokedex.moveHasAll<move::tags::AnySingleTarget>(moveEnum));
     REQUIRE(pokedex.moveHasAll<move::tags::Contact>(moveEnum));
     REQUIRE(pokedex.moveHasAll<move::tags::VariableHitCount>(moveEnum));
-    REQUIRE_FALSE(pokedex.moveHasAll<AddedTargets>(moveEnum));
   }
 
   {
@@ -169,7 +168,6 @@ TEST_CASE("Pokedex Data Building: Move", "[Pokedex]") {
       pokedex.getStaticValue<dex::Thunderbolt::targetSecondaryEffect::chance>());
 
     REQUIRE(pokedex.moveHasAll<move::tags::AnySingleTarget>(moveEnum));
-    REQUIRE_FALSE(pokedex.moveHasAll<AddedTargets>(moveEnum));
   }
 
   {
@@ -197,7 +195,6 @@ TEST_CASE("Pokedex Data Building: Move", "[Pokedex]") {
     REQUIRE(spaBoost.val == pokedex.getStaticValue<dex::Moonblast::targetSecondaryEffect::spaBoost>());
 
     REQUIRE(pokedex.moveHasAll<move::tags::AnySingleTarget>(moveEnum));
-    REQUIRE_FALSE(pokedex.moveHasAll<AddedTargets>(moveEnum));
   }
 
   {
@@ -225,7 +222,6 @@ TEST_CASE("Pokedex Data Building: Move", "[Pokedex]") {
     REQUIRE(pokedex.moveHasAll<dex::Burn>(moveEnum));
 
     REQUIRE(pokedex.moveHasAll<move::tags::AnySingleTarget>(moveEnum));
-    REQUIRE_FALSE(pokedex.moveHasAll<AddedTargets>(moveEnum));
   }
 
   {
@@ -256,7 +252,6 @@ TEST_CASE("Pokedex Data Building: Move", "[Pokedex]") {
     REQUIRE(speBoost.val == pokedex.getStaticValue<dex::QuiverDance::targetPrimaryEffect::speBoost>());
 
     REQUIRE(pokedex.moveHasAll<move::tags::Self>(moveEnum));
-    REQUIRE_FALSE(pokedex.moveHasAll<AddedTargets>(moveEnum));
   }
 }
 }  // namespace pokesim

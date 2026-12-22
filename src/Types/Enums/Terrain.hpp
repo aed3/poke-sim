@@ -4,10 +4,12 @@
 
 namespace pokesim::dex {
 enum class Terrain : std::uint8_t {
-  // clang-format off
-  NO_TERRAIN = 0U, TERRAIN_TOTAL
-  // clang-format on
+  NO_TERRAIN = 0U,
+  ELECTRIC_TERRAIN,
+  GRASSY_TERRAIN,
+  MISTY_TERRAIN,
+  PSYCHIC_TERRAIN,
 };
 
-static constexpr std::uint8_t TOTAL_TERRAIN_COUNT = (std::uint8_t)Terrain::TERRAIN_TOTAL - 1U;
+static constexpr std::uint8_t TOTAL_TERRAIN_COUNT = 4U;
 }  // namespace pokesim::dex
