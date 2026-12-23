@@ -54,7 +54,7 @@ enum class Move : std::uint16_t {
   BITE = 44U,
   GROWL = 45U,
   ROAR = 46U,
-  SING = 47U,
+  SING_MOVE = 47U,  // Many math libraries define `SING` as a macro
   SUPERSONIC = 48U,
   SONIC_BOOM = 49U,
   DISABLE = 50U,

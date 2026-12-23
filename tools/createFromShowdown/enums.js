@@ -212,8 +212,18 @@ namespace pokesim::dex {
       continue;
     }
 
-    const enumName = toAllCaps(move.name.replace('10,000,000', 'Ten Million'));
-    enums.push(createEnumEntry(enumName, move.num));
+    let moveName = move.name;
+    let enumComment = '';
+    switch (move.name) {
+      case '10,000,000 Volt Thunderbolt': moveName = 'Ten Million Volt Thunderbolt'; break;
+      case 'Sing': {
+        moveName = 'Sing (Move)';
+        enumComment = ' // Many math libraries define `SING` as a macro';
+        break;
+      }
+    }
+    const enumName = toAllCaps(moveName);
+    enums.push(createEnumEntry(enumName, move.num) + enumComment);
   }
 
   const multiFormMoveNames = [
