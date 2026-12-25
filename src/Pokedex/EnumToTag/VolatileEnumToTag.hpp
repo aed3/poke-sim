@@ -36,7 +36,7 @@ template <template <typename, typename...> typename RunStruct, typename... T, ty
 constexpr auto enumToTag(Volatile volatileCondition, RunArgs&&... args) {
   switch (volatileCondition) {
     case Volatile::ALLY_SWITCH:  return RunStruct<AllySwitch::Effect, T...>::run(std::forward<RunArgs>(args)...);
-    case Volatile::CHOICE_LOCK:  return RunStruct<ChoiceLock, T...>::run(std::forward<RunArgs>(args)...);
+    case Volatile::CHOICELOCK:   return RunStruct<ChoiceLock, T...>::run(std::forward<RunArgs>(args)...);
     case Volatile::FLINCH:       return RunStruct<Flinch, T...>::run(std::forward<RunArgs>(args)...);
     case Volatile::KINGS_SHIELD: return RunStruct<KingsShield::Effect, T...>::run(std::forward<RunArgs>(args)...);
     case Volatile::METRONOME:    return RunStruct<MetronomeItem::Effect, T...>::run(std::forward<RunArgs>(args)...);
@@ -61,7 +61,7 @@ constexpr auto enumToTag(Volatile volatileCondition, RunArgs&&... args) {
 template <template <typename, typename...> typename RunStruct, typename... T, typename... RunArgs>
 constexpr void forEachVolatileCondition(RunArgs&&... args) {
   enumToTag<RunStruct, T...>(Volatile::ALLY_SWITCH, std::forward<RunArgs>(args)...);
-  enumToTag<RunStruct, T...>(Volatile::CHOICE_LOCK, std::forward<RunArgs>(args)...);
+  enumToTag<RunStruct, T...>(Volatile::CHOICELOCK, std::forward<RunArgs>(args)...);
   enumToTag<RunStruct, T...>(Volatile::FLINCH, std::forward<RunArgs>(args)...);
   enumToTag<RunStruct, T...>(Volatile::KINGS_SHIELD, std::forward<RunArgs>(args)...);
   enumToTag<RunStruct, T...>(Volatile::METRONOME, std::forward<RunArgs>(args)...);

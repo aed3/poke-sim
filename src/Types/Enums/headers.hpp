@@ -5,7 +5,6 @@
 #include "Ability.hpp"
 #include "AbilityProperty.hpp"
 #include "ActionOrder.hpp"
-#include "AddedTargets.hpp"
 #include "BattleFormat.hpp"
 #include "DamageRollKind.hpp"
 #include "FractionalPriority.hpp"

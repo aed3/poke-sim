@@ -1,5 +1,4 @@
 #include <Components/Accuracy.hpp>
-#include <Components/AddedTargets.hpp>
 #include <Components/BaseEffectChance.hpp>
 #include <Components/BasePower.hpp>
 #include <Components/Boosts.hpp>
@@ -23,7 +22,6 @@
 #include <Pokedex/Pokedex.hpp>
 #include <Simulation/Simulation.hpp>
 #include <Types/Entity.hpp>
-#include <Types/Enums/AddedTargets.hpp>
 #include <Types/Enums/Move.hpp>
 #include <Types/Enums/MoveCategory.hpp>
 #include <Types/Enums/MoveTarget.hpp>

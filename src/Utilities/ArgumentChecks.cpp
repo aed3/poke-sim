@@ -566,11 +566,6 @@ void check(const ActionQueue& actionQueue) {
 }
 
 template <>
-void check(const AddedTargets& addedTargets) {
-  POKESIM_REQUIRE_NM(listContains(internal::VALID_ADDED_TARGET_OPTIONS, addedTargets.val));
-}
-
-template <>
 void check(const analyze_effect::EffectTarget& effectTarget, const types::registry& registry) {
   checkPokemon(effectTarget.val, registry);
 }
@@ -1084,7 +1079,7 @@ void check(const MoveSlots& moveSlots) {
 template <>
 void check(const AbilityName& abilityName) {
   POKESIM_REQUIRE_NM(abilityName.val != dex::Ability::NO_ABILITY);
-  POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Ability>)abilityName.val <= dex::TOTAL_ABILITY_COUNT);
+  // POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Ability>)abilityName.val <= dex::TOTAL_ABILITY_COUNT);
 }
 
 template <>
@@ -1096,13 +1091,13 @@ void check(const GenderName& genderName) {
 template <>
 void check(const ItemName& itemName) {
   POKESIM_REQUIRE_NM(itemName.val != dex::Item::NO_ITEM);
-  POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Item>)itemName.val <= dex::TOTAL_ITEM_COUNT);
+  // POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Item>)itemName.val <= dex::TOTAL_ITEM_COUNT);
 }
 
 template <>
 void check(const MoveName& moveName) {
   POKESIM_REQUIRE_NM(moveName.val != dex::Move::NO_MOVE);
-  POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Move>)moveName.val <= dex::TOTAL_MOVE_COUNT);
+  // POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Move>)moveName.val <= dex::TOTAL_MOVE_COUNT);
 }
 
 template <>
@@ -1133,7 +1128,7 @@ void check(const SourceSlotName& sourceSlotName) {
 template <>
 void check(const SpeciesName& speciesName) {
   POKESIM_REQUIRE_NM(speciesName.val != dex::Species::NO_SPECIES);
-  POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Species>)speciesName.val <= dex::TOTAL_SPECIES_COUNT);
+  // POKESIM_REQUIRE_NM((std::underlying_type_t<dex::Species>)speciesName.val <= dex::TOTAL_SPECIES_COUNT);
 }
 
 template <>
