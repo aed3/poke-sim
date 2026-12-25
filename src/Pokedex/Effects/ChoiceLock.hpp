@@ -11,7 +11,7 @@ class Simulation;
 
 namespace pokesim::dex {
 struct ChoiceLock {
-  static constexpr Volatile name(GameMechanics = {}) { return Volatile::CHOICE_LOCK; }
+  static constexpr Volatile name(GameMechanics = {}) { return Volatile::CHOICELOCK; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Choice Lock"; }

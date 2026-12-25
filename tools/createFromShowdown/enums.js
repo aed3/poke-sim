@@ -1,7 +1,7 @@
 const {Dex} = require('../pokemon-showdown/dist/sim/dex');
 const {Format} = require('../pokemon-showdown/dist/sim/dex-formats');
 const {writeCppFile} = require('../utils');
-const {formats, toAllCaps, convertShowdownName} = require('./utils');
+const {formats, toAllCaps, speciesToVariableName} = require('./utils');
 
 const ENUM_FOLDER = 'src/Types/Enums/';
 
@@ -88,7 +88,7 @@ namespace pokesim::dex {
  * For example:
  * | 0 0 0 0 0    0 0 0 0 0 0 0 0 0 1 1 | Venusaur (Pokedex #3, first form)
  * | 0 0 0 0 1    0 0 0 0 0 0 0 0 0 1 1 | Mega Venusaur (Pokedex #3, second form)
- * | 0 0 0 1 0    0 0 0 0 0 0 0 0 0 1 1 | Gigantamax Venusaur (Pokedex #3, third form)
+ * | 1 1 1 1 1    0 0 0 0 0 0 0 0 0 1 1 | Gigantamax Venusaur (Pokedex #3, "last" form since G-Max forms have no order)
 
  * | 0 0 0 0 0    0 0 1 1 0 1 0 0 1 1 1 | Gastrodon (Pokedex #423, first form)
  * | 0 0 0 0 1    0 0 1 1 0 1 0 0 1 1 1 | West Sea Gastrodon (Pokedex #423, second form)
@@ -145,13 +145,13 @@ enum class Species : std::uint16_t {
         return formData.battleOnly === species.name && !formData.requiredItem && !formData.requiredTeraType;
       });
       if (species.cosmeticFormes || hasBattleOnlyForm) {
-        if (addEnum(convertShowdownName(species.name), dexNum, index)) {
+        if (addEnum(speciesToVariableName(species.name), dexNum, index)) {
           index++;
         }
       }
       for (const form of species.formeOrder) {
         const formeName =
-          species.name === form ? convertShowdownName(form, species.baseForme) : convertShowdownName(form);
+          species.name === form ? speciesToVariableName(form, species.baseForme) : speciesToVariableName(form);
         if (addEnum(formeName, dexNum, index)) {
           index++;
         }
@@ -164,7 +164,7 @@ enum class Species : std::uint16_t {
         case 'Rapid-Strike-Gmax': index = 30; break;
       }
 
-      addEnum(convertShowdownName(species.name, species.baseForme), dexNum, index);
+      addEnum(speciesToVariableName(species.name, species.baseForme), dexNum, index);
     }
   }
 
@@ -309,8 +309,34 @@ namespace pokesim::dex {
   writeEnumFile('Ability', header, enums, footer);
 };
 
+const createVolatiles = () => {
+  const header = `
+namespace pokesim::dex {
+  // Pokemon volatile condition name
+  enum class Volatile : std::uint8_t {
+    NO_VOLATILE = 0U,
+      `;
+
+  const enums = [];
+  let effects = Dex.abilities.all().slice();
+  effects = effects.concat(Dex.items.all());
+  effects = effects.concat(Dex.moves.all());
+  effects = effects.filter(effect => effect.condition);
+  effects = effects.concat(Object.values(Dex.data.Conditions).filter(condition => !condition.effectType))
+  effects.sort((a, b) => a.name.localeCompare(b.name));
+  for (const effect of effects) {
+    if (effect.num !== undefined && effect.num < 1) continue;
+
+    enums.push(`${toAllCaps(effect.name)},`);
+  }
+
+  const footer = `static constexpr std::uint8_t TOTAL_VOLATILE_COUNT = ${enums.length}U;`;
+  writeEnumFile('Volatile', header, enums, footer);
+};
+
 createGameMechanics();
 createSpecies();
 createItems();
 createMoves();
 createAbilities();
+createVolatiles();
