@@ -455,6 +455,7 @@ groudon
 rayquaza
 jirachi
 normal
+forme
 deoxys
 attack
 defense
@@ -666,8 +667,8 @@ krookodile
 darumaka
 darmanitan
 standard
-zen
 mode
+zen
 maractus
 dwebble
 crustle
@@ -820,6 +821,9 @@ sun
 ocean
 jungle
 fancy
+poke
+poké
+ball
 pokeball
 litleo
 pyroar
@@ -882,19 +886,20 @@ goodra
 klefki
 phantump
 trevenant
-average
-size
+medium
+variety
 pumpkaboo
 small
 large
+jumbo
 super
 gourgeist
 bergmite
 avalugg
 noibat
 noivern
-neutral
 xerneas
+neutral
 active
 yveltal
 zygarde
@@ -1293,6 +1298,7 @@ ogerpon
 wellspring
 hearthflame
 cornerstone
+terastallized
 tera
 archaludon
 hydrapple
@@ -1835,7 +1841,6 @@ baby
 back
 bad
 baddy
-ball
 baneful
 barb
 barrage
@@ -2330,7 +2335,6 @@ pledge
 plot
 pluck
 plume
-poke
 polish
 pollen
 poltergeist
@@ -6306,7 +6310,6 @@ dynamaxing
 pkmn
 smogon
 terastallize
-terastallized
 terastallizing
 bdsp
 crit
@@ -6320,4 +6323,3 @@ missingno
 oras
 pokesim
 usum
-

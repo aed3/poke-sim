@@ -1,6 +1,7 @@
+const fs = require('fs');
 const {Dex} = require('../pokemon-showdown/dist/sim/dex');
 const {Format} = require('../pokemon-showdown/dist/sim/dex-formats');
-const {writeCppFile} = require('../utils');
+const {writeCppFile, getFullPath} = require('../utils');
 const {formats, toAllCaps, speciesToVariableName} = require('./utils');
 
 const ENUM_FOLDER = 'src/Types/Enums/';
@@ -144,7 +145,8 @@ enum class Species : std::uint16_t {
         const formData = Dex.species.get(form);
         return formData.battleOnly === species.name && !formData.requiredItem && !formData.requiredTeraType;
       });
-      if (species.cosmeticFormes || hasBattleOnlyForm) {
+      if (species.cosmeticFormes || hasBattleOnlyForm ||
+          species.name === 'Xerneas' /* Undo a technically correct change Showdown made */) {
         if (addEnum(speciesToVariableName(species.name), dexNum, index)) {
           index++;
         }
@@ -317,7 +319,11 @@ namespace pokesim::dex {
     NO_VOLATILE = 0U,
       `;
 
-  const enums = [];
+  const existingEnumsFile = fs.readFileSync(getFullPath(ENUM_FOLDER, 'Volatile.hpp'), 'utf8');
+  const enums = existingEnumsFile.substring(existingEnumsFile.indexOf('0U,') + 3, existingEnumsFile.indexOf('}'))
+                  .trim()
+                  .split('\n')
+                  .map(line => line.trim());
   let effects = Dex.abilities.all().slice();
   effects = effects.concat(Dex.items.all());
   effects = effects.concat(Dex.moves.all());
@@ -327,7 +333,10 @@ namespace pokesim::dex {
   for (const effect of effects) {
     if (effect.num !== undefined && effect.num < 1) continue;
 
-    enums.push(`${toAllCaps(effect.name)},`);
+    const newEnum = `${toAllCaps(effect.name)},`;
+    if (!enums.includes(newEnum)) {
+      enums.push(newEnum);
+    }
   }
 
   const footer = `static constexpr std::uint8_t TOTAL_VOLATILE_COUNT = ${enums.length}U;`;
