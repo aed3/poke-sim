@@ -36,7 +36,7 @@ struct Pangoro {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return true;
     if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
     if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;

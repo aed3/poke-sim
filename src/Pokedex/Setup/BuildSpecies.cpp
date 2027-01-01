@@ -8,6 +8,7 @@
 #include <Pokedex/EnumToTag/SpeciesEnumToTag.hpp>
 #include <Pokedex/EnumToTag/TypeEnumToTag.hpp>
 #include <Pokedex/Pokedex.hpp>
+#include <Pokedex/Species/headers.hpp>
 #include <Types/Entity.hpp>
 #include <Types/Enums/Species.hpp>
 #include <Types/Registry.hpp>

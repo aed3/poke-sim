@@ -43,7 +43,7 @@ struct Ampharos {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return true;
     if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
     if (gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL) return true;
@@ -62,6 +62,7 @@ struct MegaAmpharos : Ampharos {
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::ELECTRIC, Type::DRAGON}; }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::MOLD_BREAKER; }
+  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::NO_ABILITY; }
 
   static constexpr SpeciesProperty properties(GameMechanics) {
     return SpeciesProperty::BATTLE_ONLY | SpeciesProperty::MEGA_EVOLUTION;
@@ -75,7 +76,7 @@ struct MegaAmpharos : Ampharos {
     static constexpr std::string_view smogonId() { return "ampharosmega"; }
   };
 
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return true;
     if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
     if (gameMechanics >= GameMechanics::X_Y) return true;

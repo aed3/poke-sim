@@ -4,6 +4,7 @@
 
 namespace pokesim::dex {
 enum class SpeciesProperty : std::uint8_t {
+  NONE = 0U,
   COSMETIC = 1U << 0U,
   BATTLE_ONLY = 1U << 1U,
   MEGA_EVOLUTION = 1U << 2U,

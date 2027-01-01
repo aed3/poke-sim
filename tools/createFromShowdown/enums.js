@@ -87,19 +87,19 @@ namespace pokesim::dex {
  *
  * The lowest 11 bits of an enum's value is a species' Pokedex number and the highest 5 bits are the form index.
  * For example:
- * | 0 0 0 0 0    0 0 0 0 0 0 0 0 0 1 1 | Venusaur (Pokedex #3, first form)
- * | 0 0 0 0 1    0 0 0 0 0 0 0 0 0 1 1 | Mega Venusaur (Pokedex #3, second form)
- * | 1 1 1 1 1    0 0 0 0 0 0 0 0 0 1 1 | Gigantamax Venusaur (Pokedex #3, "last" form since G-Max forms have no order)
+ * | 0 0 0 0 0 ' 0 0 0 0 0 0 0 0 0 1 1 | Venusaur (Pokedex #3, first form)
+ * | 0 0 0 0 1 ' 0 0 0 0 0 0 0 0 0 1 1 | Mega Venusaur (Pokedex #3, second form)
+ * | 1 1 1 1 1 ' 0 0 0 0 0 0 0 0 0 1 1 | Gigantamax Venusaur (Pokedex #3, "last" form since G-Max forms have no order)
 
- * | 0 0 0 0 0    0 0 1 1 0 1 0 0 1 1 1 | Gastrodon (Pokedex #423, first form)
- * | 0 0 0 0 1    0 0 1 1 0 1 0 0 1 1 1 | West Sea Gastrodon (Pokedex #423, second form)
- * | 0 0 0 1 0    0 0 1 1 0 1 0 0 1 1 1 | East Sea Gastrodon (Pokedex #423, third form)
+ * | 0 0 0 0 0 ' 0 0 1 1 0 1 0 0 1 1 1 | Gastrodon (Pokedex #423, first form)
+ * | 0 0 0 0 1 ' 0 0 1 1 0 1 0 0 1 1 1 | West Sea Gastrodon (Pokedex #423, second form)
+ * | 0 0 0 1 0 ' 0 0 1 1 0 1 0 0 1 1 1 | East Sea Gastrodon (Pokedex #423, third form)
  *
- * | 0 0 0 0 0    0 0 1 1 0 0 1 1 1 0 1 | Plant Cloak Wormadam (Pokedex #413, first form)
+ * | 0 0 0 0 0 ' 0 0 1 1 0 0 1 1 1 0 1 | Plant Cloak Wormadam (Pokedex #413, first form)
  *
- * | 0 0 0 1 1    0 0 1 1 1 1 0 0 0 0 0 | Galarian Zen Mode Darmanitan (Pokedex #480, fourth form)
+ * | 0 0 0 1 1 ' 0 0 1 1 1 1 0 0 0 0 0 | Galarian Zen Mode Darmanitan (Pokedex #480, fourth form)
  *
- * | 1 0 0 1 0    0 1 0 0 0 1 1 1 0 1 0 | Type: Fairy Silvally (Pokedex #570, eighteenth form)
+ * | 1 0 0 1 0 ' 0 1 0 0 0 1 1 1 0 1 0 | Type: Fairy Silvally (Pokedex #570, eighteenth form)
  */
 enum class Species : std::uint16_t {
   NO_SPECIES = 0U,
@@ -119,7 +119,7 @@ enum class Species : std::uint16_t {
       throw new Error(`Index ${index} is greater than allowed.`);
     }
 
-    const value = `0B${index.toString(2).padStart(5, '0')}${dexNumber.toString(2).padStart(11, '0')}`;
+    const value = `0B${index.toString(2).padStart(5, '0')}'${dexNumber.toString(2).padStart(11, '0')}`;
     if (valuesAdded.has(value)) {
       throw new Error(
         `Repeated species enum value. Species: ${name}, Dex#: ${dexNumber}, Index: ${index}, Value: ${value}`);
