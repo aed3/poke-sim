@@ -29,9 +29,7 @@ struct Braviary {
 
   static constexpr types::heightDM heightDM(GameMechanics) { return 15U; }
   static constexpr types::weightHG weightHG(GameMechanics) { return 410U; }
-  static constexpr Gender gender(GameMechanics gameMechanics) {
-    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
-  }
+  static constexpr Gender gender(GameMechanics) { return Gender::MALE; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Braviary"; }
@@ -40,7 +38,7 @@ struct Braviary {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return false;
     if (gameMechanics == GameMechanics::SCARLET_VIOLET) return true;
     if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
@@ -70,9 +68,7 @@ struct HisuianBraviary {
 
   static constexpr types::heightDM heightDM(GameMechanics) { return 17U; }
   static constexpr types::weightHG weightHG(GameMechanics) { return 434U; }
-  static constexpr Gender gender(GameMechanics gameMechanics) {
-    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
-  }
+  static constexpr Gender gender(GameMechanics) { return Gender::MALE; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Hisuian Braviary"; }
@@ -81,7 +77,7 @@ struct HisuianBraviary {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return false;
     if (gameMechanics == GameMechanics::SCARLET_VIOLET) return true;
     return false;

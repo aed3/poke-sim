@@ -40,7 +40,7 @@ const SPECIES_FOLDER = 'src/Pokedex/Species';
  * inBattleForm: String;
  * strings: String[];
  * latest: String;
- * inFormat: String;
+ * availableInGame: String;
  * }} SpeciesStruct
  **/
 
@@ -120,7 +120,7 @@ const writeSpeciesFile = (name, structs) => {
       ...struct.strings,
       '',
       struct.latest,
-      struct.inFormat,
+      struct.availableInGame,
     ].filter(line => line !== undefined);
 
     lines.push(
@@ -173,16 +173,23 @@ const createForm = (form, baseFormStruct) => {
   const createBaseStatMethod = (baseStat) =>
     createMethodFromProperty('types::baseStat', baseStat, (dexData) => dexData.baseStats[baseStat]);
 
+  const requiredAbility = form.endsWith('/Power-Construct') ? 'Power Construct' : latestFormData.requiredAbility;
   const createAbilityMethod = (abilityKind) => createMethodFromProperty('Ability', abilityKind, (dexData, dex) => {
     if (dexData.gen > dex.gen || dexData.isNonstandard === 'Past') return undefined;
 
     if (dex.gen <= 2) return 'No Ability';
+
     let ability;
     switch (abilityKind) {
-      case 'primaryAbility': ability = dexData.abilities[0]; break;
+      case 'primaryAbility': {
+        if (requiredAbility) return requiredAbility;
+        ability = dexData.abilities[0];
+        break;
+      }
       case 'secondaryAbility': ability = dexData.abilities[1]; break;
       case 'hiddenAbility': ability = dexData.abilities['H']; break;
     }
+
     return ability ?? 'No Ability';
   });
 
@@ -195,10 +202,10 @@ const createForm = (form, baseFormStruct) => {
   struct.types = createMethodFromProperty('SpeciesTypes', 'type', (dexData) => dexData.types);
   struct.primaryAbility = createAbilityMethod('primaryAbility');
 
-  if (latestFormData.abilities[1]) {
+  if (latestFormData.abilities[1] || (struct.data.inherits && baseFormStruct.secondaryAbility)) {
     struct.secondaryAbility = createAbilityMethod('secondaryAbility');
   }
-  if (latestFormData.abilities.H) {
+  if (latestFormData.abilities.H || (struct.data.inherits && baseFormStruct.hiddenAbility)) {
     struct.hiddenAbility = createAbilityMethod('hiddenAbility');
   }
 
@@ -209,7 +216,9 @@ const createForm = (form, baseFormStruct) => {
     struct.maxHp = createMethodFromProperty('types::stat', 'maxHp', (dexData) => dexData.maxHP);
   }
   if (latestFormData.gender) {
-    struct.gender = createMethodFromProperty('Gender', 'gender', (dexData) => {
+    struct.gender = createMethodFromProperty('Gender', 'gender', (dexData, dex) => {
+      if (dexData.gen > dex.gen || dexData.isNonstandard === 'Past') return undefined;
+
       switch (dexData.gender) {
         case 'F': return 'Female';
         case 'M': return 'Male';
@@ -230,6 +239,10 @@ const createForm = (form, baseFormStruct) => {
       if (dexData.forme.endsWith('Gmax')) properties.push('gigantamax');
       if (dexData.cannotDynamax) properties.push('cannot dynamax');
 
+      if (!properties.length) {
+        properties.push('none');
+      }
+
       return properties;
     });
   }
@@ -240,9 +253,8 @@ const createForm = (form, baseFormStruct) => {
   if (latestFormData.requiredMove) {
     struct.requiredMove = createMethodFromProperty('Move', 'requiredMove', (dexData) => dexData.requiredMove);
   }
-  if (latestFormData.requiredAbility) {
-    struct.requiredAbility =
-      createMethodFromProperty('Ability', 'requiredAbility', (dexData) => dexData.requiredAbility);
+  if (requiredAbility) {
+    struct.requiredAbility = createMethodFromProperty('Ability', 'requiredAbility', (dexData) => requiredAbility);
   }
 
   if (!struct.requiredAbility && Object.keys(latestFormData.abilities).length === 1) {
@@ -280,11 +292,11 @@ const createForm = (form, baseFormStruct) => {
     }
     return !isNonstandard;
   });
-  const lastSupportedFormat = FORMATS[supportedFormats.lastIndexOf(true)] ?? {gameEnum: 'GameMechanics::NONE'};
+  const lastSupportedFormat = FORMATS[supportedFormats.lastIndexOf(true)] ?? {gameEnum: 'NONE'};
 
   struct.latest = `static constexpr GameMechanics latest() { return GameMechanics::${lastSupportedFormat.gameEnum}; }`;
-  struct.inFormat = createMethodFromProperty(
-    'bool', 'inFormat', (_, dex) => supportedFormats[FORMATS.findIndex(format => format.dex === dex)]);
+  struct.availableInGame = createMethodFromProperty(
+    'bool', 'availableInGame', (_, dex) => supportedFormats[FORMATS.findIndex(format => format.dex === dex)]);
 
   return struct;
 };

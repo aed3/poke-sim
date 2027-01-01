@@ -42,7 +42,7 @@ struct Gardevoir {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics >= GameMechanics::SWORD_SHIELD) return true;
     if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
     if (gameMechanics >= GameMechanics::RUBY_SAPPHIRE_EMERALD) return true;
@@ -60,6 +60,8 @@ struct MegaGardevoir : Gardevoir {
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::PSYCHIC, Type::FAIRY}; }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::PIXILATE; }
+  static constexpr Ability secondaryAbility(GameMechanics) { return Ability::NO_ABILITY; }
+  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::NO_ABILITY; }
 
   static constexpr SpeciesProperty properties(GameMechanics) {
     return SpeciesProperty::BATTLE_ONLY | SpeciesProperty::MEGA_EVOLUTION;
@@ -73,7 +75,7 @@ struct MegaGardevoir : Gardevoir {
     static constexpr std::string_view smogonId() { return "gardevoirmega"; }
   };
 
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return true;
     if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
     if (gameMechanics >= GameMechanics::X_Y) return true;

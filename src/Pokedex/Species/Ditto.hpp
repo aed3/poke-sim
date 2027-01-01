@@ -47,6 +47,6 @@ struct Ditto {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics) { return true; }
+  static constexpr bool availableInGame(GameMechanics) { return true; }
 };
 }  // namespace pokesim::dex

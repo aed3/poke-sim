@@ -40,7 +40,7 @@ struct Magnezone {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics == GameMechanics::CHAMPIONS) return false;
     if (gameMechanics >= GameMechanics::SWORD_SHIELD) return true;
     if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;

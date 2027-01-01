@@ -26,13 +26,13 @@ const FORMATS = [
 ];
 
 /** @param {String} name **/
-const replaceChars = name => name.replaceAll('\'', '').replaceAll('é', 'e');
+const replaceChars = name => name.replaceAll('\'', '').replaceAll('é', 'e').replace(/\W$/, '');
 
 /** @param {String} name **/
-const toAllCaps = name => replaceChars(name).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/_$/g, '');
+const toAllCaps = name => replaceChars(name).toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 
 /** @param {String} name **/
-const toCamelCase = name => replaceChars(name).replaceAll(/ +\w/g, (subString) => subString.at(-1).toUpperCase());
+const toCamelCase = name => replaceChars(name).replace(/\W+\w/g, (subString) => subString.at(-1).toUpperCase());
 
 FORMATS.forEach(format => {
   format.gameEnum = toAllCaps(format.game);
@@ -113,8 +113,8 @@ const fixes = [
     specifier: 'Forme',
   },
   {regex: /^([^-]*)-Mega-(X|Y|Z)$/, template: 'Mega $1 $2'},
-  {regex: /^([^-]*)-F-Mega$/, template: 'Mega $1 Female'},
-  {regex: /^([^-]*)-M-Mega$/, template: 'Mega $1 Male'},
+  {regex: /^([^-]*)-F-Mega$/, template: 'Female Mega $1'},
+  {regex: /^([^-]*)-M-Mega$/, template: 'Male Mega $1'},
   {regex: /^([^-]*)-(Confined|Unbound)$/, template: '$1 $2'},
   {regex: /^([^-]*)-(Black|White)$/, template: '$2 $1'},
   {regex: /^([^-]*)-(Incarnate|Therian)$/, template: '$2 Forme $1', specifier: 'Forme'},
@@ -350,23 +350,28 @@ const createStructMethod = (cppType, name, options) => {
       method += 'GameMechanics';
     }
 
-    method += `) { return ${options[0].value}; }`;
-    return method;
+    return method + `) { return ${options[0].value}; }`;
   }
 
   method += 'GameMechanics gameMechanics) { ';
   if (options.length === 2) {
     const [newer, older] = options;
-    const operator = LATEST_GAME_ENUM === newer.game ? '==' : '>=';
+    let operator = LATEST_GAME_ENUM === newer.game ? '==' : '>=';
     let newerValue = newer.value;
     let olderValue = older.value;
+
+    if (cppType === 'bool') {
+      if (newerValue === 'false') {
+        operator = operator === '==' ? '!=' : '<';
+      }
+      return method + ` return gameMechanics ${operator} GameMechanics::${newer.game}; }`;
+    }
 
     if (newerValue.startsWith('{')) {
       newerValue = cppType + newerValue;
       olderValue = cppType + olderValue;
     }
-    method += ` return gameMechanics ${operator} GameMechanics::${newer.game} ? ${newerValue} : ${olderValue}; }`;
-    return method;
+    return method + ` return gameMechanics ${operator} GameMechanics::${newer.game} ? ${newerValue} : ${olderValue}; }`;
   }
 
   method += '\n';
@@ -380,8 +385,7 @@ const createStructMethod = (cppType, name, options) => {
     }
     method += `if (gameMechanics ${operator} GameMechanics::${options[i].game}) return ${options[i].value};\n`;
   }
-  method += `return ${options.at(-1).value}; }`;
-  return method;
+  return method + `return ${options.at(-1).value}; }`;
 };
 
 module.exports = {

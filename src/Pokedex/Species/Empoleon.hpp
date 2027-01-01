@@ -39,7 +39,7 @@ struct Empoleon {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return true;
     if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
     if (gameMechanics >= GameMechanics::DIAMOND_PEARL_PLATINUM) return true;

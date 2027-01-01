@@ -30,9 +30,7 @@ struct Grimmsnarl {
 
   static constexpr types::heightDM heightDM(GameMechanics) { return 15U; }
   static constexpr types::weightHG weightHG(GameMechanics) { return 610U; }
-  static constexpr Gender gender(GameMechanics gameMechanics) {
-    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
-  }
+  static constexpr Gender gender(GameMechanics) { return Gender::MALE; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Grimmsnarl"; }
@@ -41,7 +39,7 @@ struct Grimmsnarl {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return true;
     if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
     if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
@@ -63,7 +61,7 @@ struct GigantamaxGrimmsnarl : Grimmsnarl {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SWORD_SHIELD; }
-  static constexpr bool inFormat(GameMechanics gameMechanics) {
+  static constexpr bool availableInGame(GameMechanics gameMechanics) {
     if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
     if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
     return false;
