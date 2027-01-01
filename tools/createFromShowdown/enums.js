@@ -2,7 +2,7 @@ const fs = require('fs');
 const {Dex} = require('../pokemon-showdown/dist/sim/dex');
 const {Format} = require('../pokemon-showdown/dist/sim/dex-formats');
 const {writeCppFile, getFullPath} = require('../utils');
-const {formats, toAllCaps, speciesToVariableName} = require('./utils');
+const {FORMATS, leadingNumberToWords, toAllCaps, speciesToVariableName, getAllSpeciesForms} = require('./utils');
 
 const ENUM_FOLDER = 'src/Types/Enums/';
 
@@ -43,10 +43,10 @@ enum class GameMechanics : std::uint8_t {
 
   let lastGeneration = 0;
   let successiveGeneration = 0;
-  for (const format of formats) {
-    const dex = Dex.forFormat(new Format({mod: format.name}));
-
+  for (const format of FORMATS) {
+    const dex = format.dex;
     const gen = dex.gen;
+
     if (gen === lastGeneration) {
       successiveGeneration++;
     }
@@ -55,12 +55,12 @@ enum class GameMechanics : std::uint8_t {
       successiveGeneration = 0;
     }
 
-    const enumName = toAllCaps(format.game);
+    const enumName = format.gameEnum;
     const value = `0x${gen.toString(16)}${successiveGeneration.toString(16)}`;
     enums.push(createEnumEntry(enumName, value));
   }
 
-  enums.push('', `LATEST = ${toAllCaps(formats.at(-1).game)},`);
+  enums.push('', `LATEST = ${FORMATS.at(-1).gameEnum},`);
 
   const footer = `static constexpr std::uint8_t TOTAL_GAME_MECHANICS_COUNT = ${enums.length}U;`;
 
@@ -99,7 +99,7 @@ namespace pokesim::dex {
  *
  * | 0 0 0 1 1    0 0 1 1 1 1 0 0 0 0 0 | Galarian Zen Mode Darmanitan (Pokedex #480, fourth form)
  *
- * | 1 0 0 1 0    0 1 0 0 0 1 1 1 0 1 0 | Silvally Fairy (Pokedex #570, eighteenth form)
+ * | 1 0 0 1 0    0 1 0 0 0 1 1 1 0 1 0 | Type: Fairy Silvally (Pokedex #570, eighteenth form)
  */
 enum class Species : std::uint16_t {
   NO_SPECIES = 0U,
@@ -108,66 +108,55 @@ enum class Species : std::uint16_t {
   const enums = [];
   const speciesList = Dex.species.all().slice();
   speciesList.sort((a, b) => a.num - b.num);
-  const namesAdded = new Set();
+  const dexNumbersAdded = new Set();
   const valuesAdded = new Set();
 
-  const addEnum = (name, dexNum, index) => {
-    if (namesAdded.has(name)) {
-      return false;
-    }
-    namesAdded.add(name);
-
-    if (dexNum >= 2 ** 11) {
-      throw new Error(`Dex# ${dexNum} is greater than allowed.`);
+  const addEnum = (name, dexNumber, index) => {
+    if (dexNumber >= 2 ** 11) {
+      throw new Error(`Dex# ${dexNumber} is greater than allowed.`);
     }
     if (index >= 2 ** 5) {
       throw new Error(`Index ${index} is greater than allowed.`);
     }
 
-    const value = `0B${index.toString(2).padStart(5, '0')}${dexNum.toString(2).padStart(11, '0')}`;
+    const value = `0B${index.toString(2).padStart(5, '0')}${dexNumber.toString(2).padStart(11, '0')}`;
     if (valuesAdded.has(value)) {
       throw new Error(
-        `Repeated species enum value. Species: ${name}, Dex#: ${dexNum}, Index: ${index}, Value: ${value}`);
+        `Repeated species enum value. Species: ${name}, Dex#: ${dexNumber}, Index: ${index}, Value: ${value}`);
     }
     valuesAdded.add(value);
 
     enums.push(createEnumEntry(toAllCaps(name), value));
-    return true;
   };
 
   for (const species of speciesList) {
-    if (species.num < 1 || species.isCosmeticForme) continue;
-    const dexNum = species.num;
-    let index = 0;
+    const dexNumber = species.num;
+    if (dexNumber < 1 || species.isCosmeticForme) continue;
 
-    if (species.formeOrder) {
-      const hasBattleOnlyForm = species.otherFormes?.some(form => {
-        const formData = Dex.species.get(form);
-        return formData.battleOnly === species.name && !formData.requiredItem && !formData.requiredTeraType;
-      });
-      if (species.cosmeticFormes || hasBattleOnlyForm ||
-          species.name === 'Xerneas' /* Undo a technically correct change Showdown made */) {
-        if (addEnum(speciesToVariableName(species.name), dexNum, index)) {
-          index++;
-        }
-      }
-      for (const form of species.formeOrder) {
-        const formeName =
-          species.name === form ? speciesToVariableName(form, species.baseForme) : speciesToVariableName(form);
-        if (addEnum(formeName, dexNum, index)) {
-          index++;
-        }
+    const forms = getAllSpeciesForms(species);
+
+    if (forms) {
+      for (let i = 0; i < forms.length; i++) {
+        addEnum(speciesToVariableName(forms[i]), dexNumber, i);
       }
     }
     else {
+      let index = 0;
       switch (species.forme) {
         case 'Gmax': index = 31; break;
         case 'Low-Key-Gmax':
         case 'Rapid-Strike-Gmax': index = 30; break;
+        default: {
+          if (dexNumbersAdded.has(dexNumber)) {
+            continue;
+          }
+        }
       }
 
-      addEnum(speciesToVariableName(species.name, species.baseForme), dexNum, index);
+      addEnum(speciesToVariableName(species.name, species.baseForme), dexNumber, index);
     }
+
+    dexNumbersAdded.add(dexNumber);
   }
 
   const footer = `static constexpr std:: uint16_t TOTAL_SPECIES_COUNT = ${enums.length}U; `;
@@ -214,16 +203,13 @@ namespace pokesim::dex {
       continue;
     }
 
-    let moveName = move.name;
+    let moveName = leadingNumberToWords(move.name);
     let enumComment = '';
-    switch (move.name) {
-      case '10,000,000 Volt Thunderbolt': moveName = 'Ten Million Volt Thunderbolt'; break;
-      case 'Sing': {
-        moveName = 'Sing (Move)';
-        enumComment = ' // Many math libraries define `SING` as a macro';
-        break;
-      }
+    if (move.name === 'Sing') {
+      moveName = 'Sing (Move)';
+      enumComment = ' // Many math libraries define `SING` as a macro';
     }
+
     const enumName = toAllCaps(moveName);
     enums.push(createEnumEntry(enumName, move.num) + enumComment);
   }

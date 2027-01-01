@@ -94,6 +94,16 @@ struct Constants {
     static constexpr std::int8_t DEFAULT = 0;
   };
 
+  struct PokemonHeightDecimeters {
+    static constexpr std::uint16_t MAX = 1000;
+    static constexpr std::uint16_t MIN = 1;
+  };
+
+  struct PokemonWeightHectograms {
+    static constexpr std::uint16_t MAX = 10000;
+    static constexpr std::uint16_t MIN = 0;
+  };
+
   struct MoveMaxPp {
     static constexpr std::uint8_t MAX = 64U;
     static constexpr std::uint8_t MIN = 1U;

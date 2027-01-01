@@ -22,6 +22,7 @@
 #include "SideCondition.hpp"
 #include "Slot.hpp"
 #include "Species.hpp"
+#include "SpeciesProperty.hpp"
 #include "StabBoostKind.hpp"
 #include "Stat.hpp"
 #include "Status.hpp"

@@ -258,6 +258,7 @@
  * src/Types/Enums/MoveCategory.hpp
  * src/Types/Enums/MoveProperty.hpp
  * src/Types/Enums/MoveTarget.hpp
+ * src/Types/Enums/SpeciesProperty.hpp
  * src/Types/ListReference.hpp
  * src/Pokedex/Pokedex.hpp
  * src/Pokedex/EnumToTag/ItemEnumToTag.hpp
@@ -16468,6 +16469,16 @@ struct Constants {
     static constexpr std::int8_t DEFAULT = 0;
   };
 
+  struct PokemonHeightDecimeters {
+    static constexpr std::uint16_t MAX = 1000;
+    static constexpr std::uint16_t MIN = 1;
+  };
+
+  struct PokemonWeightHectograms {
+    static constexpr std::uint16_t MAX = 10000;
+    static constexpr std::uint16_t MIN = 0;
+  };
+
   struct MoveMaxPp {
     static constexpr std::uint8_t MAX = 64U;
     static constexpr std::uint8_t MIN = 1U;
@@ -18707,6 +18718,11 @@ using ev = pokesim::internal::unsignedIntType<Constants::PokemonEv::MAX>;
 using iv = pokesim::internal::unsignedIntType<Constants::PokemonIv::MAX>;
 
 using boost = pokesim::internal::signedIntType<Constants::PokemonStatBoost::MAX, Constants::PokemonStatBoost::MIN>;
+
+// Height in decimeters
+using heightDM = pokesim::internal::unsignedIntType<Constants::PokemonHeightDecimeters::MAX>;
+// Weight in hectograms
+using weightHG = pokesim::internal::unsignedIntType<Constants::PokemonWeightHectograms::MAX>;
 }  // namespace pokesim::types
 
 ////////////////////////// END OF src/Types/Stats.hpp //////////////////////////
@@ -22364,7 +22380,7 @@ namespace pokesim::dex {
  *
  * | 0 0 0 1 1    0 0 1 1 1 1 0 0 0 0 0 | Galarian Zen Mode Darmanitan (Pokedex #480, fourth form)
  *
- * | 1 0 0 1 0    0 1 0 0 0 1 1 1 0 1 0 | Silvally Fairy (Pokedex #570, eighteenth form)
+ * | 1 0 0 1 0    0 1 0 0 0 1 1 1 0 1 0 | Type: Fairy Silvally (Pokedex #570, eighteenth form)
  */
 enum class Species : std::uint16_t {
   NO_SPECIES = 0U,
@@ -23312,7 +23328,7 @@ enum class Species : std::uint16_t {
   OCEAN_VIVILLON = 0B1000101010011010U,
   JUNGLE_VIVILLON = 0B1001001010011010U,
   FANCY_VIVILLON = 0B1001101010011010U,
-  POKEBALL_VIVILLON = 0B1010001010011010U,
+  POKE_BALL_VIVILLON = 0B1010001010011010U,
   LITLEO = 0B0000001010011011U,
   PYROAR = 0B0000001010011100U,
   MEGA_PYROAR = 0B0000101010011100U,
@@ -23398,23 +23414,26 @@ enum class Species : std::uint16_t {
   MEDIUM_PUMPKABOO = 0B0000001011000110U,
   SMALL_PUMPKABOO = 0B0000101011000110U,
   LARGE_PUMPKABOO = 0B0001001011000110U,
-  SUPER_PUMPKABOO = 0B0001101011000110U,
+  JUMBO_PUMPKABOO = 0B0001101011000110U,
   MEDIUM_GOURGEIST = 0B0000001011000111U,
   SMALL_GOURGEIST = 0B0000101011000111U,
   LARGE_GOURGEIST = 0B0001001011000111U,
-  SUPER_GOURGEIST = 0B0001101011000111U,
+  JUMBO_GOURGEIST = 0B0001101011000111U,
   BERGMITE = 0B0000001011001000U,
   AVALUGG = 0B0000001011001001U,
   HISUIAN_AVALUGG = 0B0000101011001001U,
   NOIBAT = 0B0000001011001010U,
   NOIVERN = 0B0000001011001011U,
-  NEUTRAL_XERNEAS = 0B0000001011001100U,
-  ACTIVE_XERNEAS = 0B0000101011001100U,
+  XERNEAS = 0B0000001011001100U,
+  NEUTRAL_XERNEAS = 0B0000101011001100U,
+  ACTIVE_XERNEAS = 0B0001001011001100U,
   YVELTAL = 0B0000001011001101U,
-  ZYGARDE_50 = 0B0000001011001110U,
-  ZYGARDE_10 = 0B0000101011001110U,
-  ZYGARDE_COMPLETE = 0B0001001011001110U,
-  MEGA_ZYGARDE = 0B0001101011001110U,
+  FIFTY_PERCENT_ZYGARDE = 0B0000001011001110U,
+  TEN_PERCENT_ZYGARDE = 0B0000101011001110U,
+  TEN_PERCENT_ZYGARDE_POWER_CONSTRUCT = 0B0001001011001110U,
+  FIFTY_PERCENT_ZYGARDE_POWER_CONSTRUCT = 0B0001101011001110U,
+  COMPLETE_ZYGARDE = 0B0010001011001110U,
+  MEGA_ZYGARDE = 0B0010101011001110U,
   DIANCIE = 0B0000001011001111U,
   MEGA_DIANCIE = 0B0000101011001111U,
   HOOPA_CONFINED = 0B0000001011010000U,
@@ -23488,33 +23507,39 @@ enum class Species : std::uint16_t {
   PALOSSAND = 0B0000001100000010U,
   PYUKUMUKU = 0B0000001100000011U,
   TYPE_NULL = 0B0000001100000100U,
-  SILVALLY_NORMAL = 0B0000001100000101U,
-  SILVALLY_FIGHTING = 0B0000101100000101U,
-  SILVALLY_FLYING = 0B0001001100000101U,
-  SILVALLY_POISON = 0B0001101100000101U,
-  SILVALLY_GROUND = 0B0010001100000101U,
-  SILVALLY_ROCK = 0B0010101100000101U,
-  SILVALLY_BUG = 0B0011001100000101U,
-  SILVALLY_GHOST = 0B0011101100000101U,
-  SILVALLY_STEEL = 0B0100001100000101U,
-  SILVALLY_FIRE = 0B0100101100000101U,
-  SILVALLY_WATER = 0B0101001100000101U,
-  SILVALLY_GRASS = 0B0101101100000101U,
-  SILVALLY_ELECTRIC = 0B0110001100000101U,
-  SILVALLY_PSYCHIC = 0B0110101100000101U,
-  SILVALLY_ICE = 0B0111001100000101U,
-  SILVALLY_DRAGON = 0B0111101100000101U,
-  SILVALLY_DARK = 0B1000001100000101U,
-  SILVALLY_FAIRY = 0B1000101100000101U,
-  CORE_MINIOR = 0B0000001100000110U,
-  METEOR_MINIOR = 0B0000101100000110U,
-  RED_MINIOR = 0B0001001100000110U,
-  ORANGE_MINIOR = 0B0001101100000110U,
-  YELLOW_MINIOR = 0B0010001100000110U,
-  GREEN_MINIOR = 0B0010101100000110U,
-  BLUE_MINIOR = 0B0011001100000110U,
-  INDIGO_MINIOR = 0B0011101100000110U,
-  VIOLET_MINIOR = 0B0100001100000110U,
+  NORMAL_SILVALLY = 0B0000001100000101U,
+  FIGHTING_SILVALLY = 0B0000101100000101U,
+  FLYING_SILVALLY = 0B0001001100000101U,
+  POISON_SILVALLY = 0B0001101100000101U,
+  GROUND_SILVALLY = 0B0010001100000101U,
+  ROCK_SILVALLY = 0B0010101100000101U,
+  BUG_SILVALLY = 0B0011001100000101U,
+  GHOST_SILVALLY = 0B0011101100000101U,
+  STEEL_SILVALLY = 0B0100001100000101U,
+  FIRE_SILVALLY = 0B0100101100000101U,
+  WATER_SILVALLY = 0B0101001100000101U,
+  GRASS_SILVALLY = 0B0101101100000101U,
+  ELECTRIC_SILVALLY = 0B0110001100000101U,
+  PSYCHIC_SILVALLY = 0B0110101100000101U,
+  ICE_SILVALLY = 0B0111001100000101U,
+  DRAGON_SILVALLY = 0B0111101100000101U,
+  DARK_SILVALLY = 0B1000001100000101U,
+  FAIRY_SILVALLY = 0B1000101100000101U,
+  MINIOR = 0B0000001100000110U,
+  RED_METEOR_MINIOR = 0B0000101100000110U,
+  ORANGE_METEOR_MINIOR = 0B0001001100000110U,
+  YELLOW_METEOR_MINIOR = 0B0001101100000110U,
+  GREEN_METEOR_MINIOR = 0B0010001100000110U,
+  BLUE_METEOR_MINIOR = 0B0010101100000110U,
+  INDIGO_METEOR_MINIOR = 0B0011001100000110U,
+  VIOLET_METEOR_MINIOR = 0B0011101100000110U,
+  RED_CORE_MINIOR = 0B0100001100000110U,
+  ORANGE_CORE_MINIOR = 0B0100101100000110U,
+  YELLOW_CORE_MINIOR = 0B0101001100000110U,
+  GREEN_CORE_MINIOR = 0B0101101100000110U,
+  BLUE_CORE_MINIOR = 0B0110001100000110U,
+  INDIGO_CORE_MINIOR = 0B0110101100000110U,
+  VIOLET_CORE_MINIOR = 0B0111001100000110U,
   KOMALA = 0B0000001100000111U,
   TURTONATOR = 0B0000001100001000U,
   TOGEDEMARU = 0B0000001100001001U,
@@ -23554,7 +23579,7 @@ enum class Species : std::uint16_t {
   MAGEARNA = 0B0000001100100001U,
   ORIGINAL_MAGEARNA = 0B0000101100100001U,
   MEGA_MAGEARNA = 0B0001001100100001U,
-  MEGA_ORIGINAL_MAGEARNA = 0B0001101100100001U,
+  ORIGINAL_MEGA_MAGEARNA = 0B0001101100100001U,
   MARSHADOW = 0B0000001100100010U,
   POIPOLE = 0B0000001100100011U,
   NAGANADEL = 0B0000001100100100U,
@@ -23618,8 +23643,8 @@ enum class Species : std::uint16_t {
   TOXEL = 0B0000001101010000U,
   AMPED_TOXTRICITY = 0B0000001101010001U,
   LOW_KEY_TOXTRICITY = 0B0000101101010001U,
-  GIGANTAMAX_AMPED_TOXTRICITY = 0B1111101101010001U,
-  GIGANTAMAX_LOW_KEY_TOXTRICITY = 0B1111001101010001U,
+  AMPED_GIGANTAMAX_TOXTRICITY = 0B1111101101010001U,
+  LOW_KEY_GIGANTAMAX_TOXTRICITY = 0B1111001101010001U,
   SIZZLIPEDE = 0B0000001101010010U,
   CENTISKORCH = 0B0000001101010011U,
   GIGANTAMAX_CENTISKORCH = 0B1111101101010011U,
@@ -23690,8 +23715,8 @@ enum class Species : std::uint16_t {
   KUBFU = 0B0000001101111011U,
   SINGLE_URSHIFU = 0B0000001101111100U,
   RAPID_URSHIFU = 0B0000101101111100U,
-  GIGANTAMAX_SINGLE_URSHIFU = 0B1111101101111100U,
-  GIGANTAMAX_RAPID_URSHIFU = 0B1111001101111100U,
+  SINGLE_GIGANTAMAX_URSHIFU = 0B1111101101111100U,
+  RAPID_GIGANTAMAX_URSHIFU = 0B1111001101111100U,
   ZARUDE = 0B0000001101111101U,
   DADA_ZARUDE = 0B0000101101111101U,
   REGIELEKI = 0B0000001101111110U,
@@ -23795,9 +23820,9 @@ enum class Species : std::uint16_t {
   CURLY_TATSUGIRI = 0B0000001111010010U,
   DROOPY_TATSUGIRI = 0B0000101111010010U,
   STRETCHY_TATSUGIRI = 0B0001001111010010U,
-  MEGA_CURLY_TATSUGIRI = 0B0001101111010010U,
-  MEGA_DROOPY_TATSUGIRI = 0B0010001111010010U,
-  MEGA_STRETCHY_TATSUGIRI = 0B0010101111010010U,
+  CURLY_MEGA_TATSUGIRI = 0B0001101111010010U,
+  DROOPY_MEGA_TATSUGIRI = 0B0010001111010010U,
+  STRETCHY_MEGA_TATSUGIRI = 0B0010101111010010U,
   ANNIHILAPE = 0B0000001111010011U,
   CLODSIRE = 0B0000001111010100U,
   FARIGIRAF = 0B0000001111010101U,
@@ -23845,10 +23870,10 @@ enum class Species : std::uint16_t {
   WELLSPRING_OGERPON = 0B0000101111111001U,
   HEARTHFLAME_OGERPON = 0B0001001111111001U,
   CORNERSTONE_OGERPON = 0B0001101111111001U,
-  TERA_TEAL_OGERPON = 0B0010001111111001U,
-  TERA_WELLSPRING_OGERPON = 0B0010101111111001U,
-  TERA_HEARTHFLAME_OGERPON = 0B0011001111111001U,
-  TERA_CORNERSTONE_OGERPON = 0B0011101111111001U,
+  TEAL_TERASTALLIZED_OGERPON = 0B0010001111111001U,
+  WELLSPRING_TERASTALLIZED_OGERPON = 0B0010101111111001U,
+  HEARTHFLAME_TERASTALLIZED_OGERPON = 0B0011001111111001U,
+  CORNERSTONE_TERASTALLIZED_OGERPON = 0B0011101111111001U,
   ARCHALUDON = 0B0000001111111010U,
   HYDRAPPLE = 0B0000001111111011U,
   GOUGING_FIRE = 0B0000001111111100U,
@@ -23861,7 +23886,7 @@ enum class Species : std::uint16_t {
   PECHARUNT = 0B0000010000000001U,
 };
 
-static constexpr std::uint16_t TOTAL_SPECIES_COUNT = 1491U;
+static constexpr std::uint16_t TOTAL_SPECIES_COUNT = 1500U;
 }  // namespace pokesim::dex
 
 ////////////////////// END OF src/Types/Enums/Species.hpp //////////////////////
@@ -26986,6 +27011,29 @@ static constexpr std::uint8_t TOTAL_MOVE_TARGET_COUNT = (std::uint8_t)MoveTarget
 
 //////////////////// END OF src/Types/Enums/MoveTarget.hpp /////////////////////
 
+///////////////// START OF src/Types/Enums/SpeciesProperty.hpp /////////////////
+
+namespace pokesim::dex {
+enum class SpeciesProperty : std::uint8_t {
+  COSMETIC = 1U << 0U,
+  BATTLE_ONLY = 1U << 1U,
+  MEGA_EVOLUTION = 1U << 2U,
+  PRIMAL_REVERSION = 1U << 3U,
+  GIGANTAMAX = 1U << 4U,
+  CANNOT_DYNAMAX = 1U << 5U,
+};
+
+constexpr SpeciesProperty operator|(SpeciesProperty propertyA, SpeciesProperty propertyB) {
+  return static_cast<SpeciesProperty>(static_cast<std::uint8_t>(propertyA) | static_cast<std::uint8_t>(propertyB));
+}
+
+constexpr bool operator&(SpeciesProperty propertyA, SpeciesProperty propertyB) {
+  return (static_cast<std::uint8_t>(propertyA) & static_cast<std::uint8_t>(propertyB)) != 0U;
+}
+}  // namespace pokesim::dex
+
+////////////////// END OF src/Types/Enums/SpeciesProperty.hpp //////////////////
+
 ///////////////////// START OF src/Types/ListReference.hpp /////////////////////
 
 namespace pokesim::types {
@@ -28769,21 +28817,31 @@ struct ZapCannon {
 
 ////////////////// START OF src/Pokedex/Species/Aegislash.hpp //////////////////
 
+// AUTOGENERATED FILE
+
 namespace pokesim::dex {
 struct Aegislash {
   static constexpr Species name(GameMechanics = {}) { return Species::AEGISLASH; }
   static constexpr types::baseStat hp(GameMechanics) { return 60U; }
   static constexpr types::baseStat atk(GameMechanics) { return 50U; }
-  static constexpr types::baseStat def(GameMechanics) { return 140U; }
+  static constexpr types::baseStat def(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SWORD_SHIELD ? 140U : 150U;
+  }
   static constexpr types::baseStat spa(GameMechanics) { return 50U; }
-  static constexpr types::baseStat spd(GameMechanics) { return 140U; }
+  static constexpr types::baseStat spd(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SWORD_SHIELD ? 140U : 150U;
+  }
   static constexpr types::baseStat spe(GameMechanics) { return 60U; }
 
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::STEEL, Type::GHOST}; }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 17U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 530U; }
+
   static constexpr Ability requiredAbility(GameMechanics) { return Ability::STANCE_CHANGE; }
+
   static constexpr Species inBattleForm(GameMechanics) { return Species::SHIELD_AEGISLASH; }
 
   struct Strings {
@@ -28792,14 +28850,22 @@ struct Aegislash {
     static constexpr std::string_view smogonId() { return "aegislash"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SWORD_SHIELD; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return true;
+    if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::X_Y) return true;
+    return false;
+  }
 };
 
 struct ShieldAegislash : Aegislash {
   static constexpr Species name(GameMechanics = {}) { return Species::SHIELD_AEGISLASH; }
 
   struct Strings {
-    static constexpr std::string_view name() { return "Shield Form Aegislash"; }
+    static constexpr std::string_view name() { return "Shield Forme Aegislash"; }
     static constexpr std::string_view smogonName() { return "Aegislash"; }
     static constexpr std::string_view smogonId() { return "aegislash"; }
   };
@@ -28807,41 +28873,56 @@ struct ShieldAegislash : Aegislash {
 
 struct BladeAegislash : Aegislash {
   static constexpr Species name(GameMechanics = {}) { return Species::BLADE_AEGISLASH; }
-
-  static constexpr types::baseStat atk(GameMechanics) { return 140U; }
+  static constexpr types::baseStat atk(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SWORD_SHIELD ? 140U : 150U;
+  }
   static constexpr types::baseStat def(GameMechanics) { return 50U; }
-  static constexpr types::baseStat spa(GameMechanics) { return 140U; }
+  static constexpr types::baseStat spa(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SWORD_SHIELD ? 140U : 150U;
+  }
   static constexpr types::baseStat spd(GameMechanics) { return 50U; }
+
+  static constexpr SpeciesProperty properties(GameMechanics) { return SpeciesProperty::BATTLE_ONLY; }
 
   static constexpr Species inBattleForm(GameMechanics) { return Species::BLADE_AEGISLASH; }
 
   struct Strings {
-    static constexpr std::string_view name() { return "Blade Form Aegislash"; }
+    static constexpr std::string_view name() { return "Blade Forme Aegislash"; }
     static constexpr std::string_view smogonName() { return "Aegislash-Blade"; }
     static constexpr std::string_view smogonId() { return "aegislashblade"; }
   };
 };
-
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Aegislash.hpp ///////////////////
 
 ////////////////// START OF src/Pokedex/Species/Ampharos.hpp ///////////////////
 
+// AUTOGENERATED FILE
+
 namespace pokesim::dex {
 struct Ampharos {
   static constexpr Species name(GameMechanics = {}) { return Species::AMPHAROS; }
   static constexpr types::baseStat hp(GameMechanics) { return 90U; }
   static constexpr types::baseStat atk(GameMechanics) { return 75U; }
-  static constexpr types::baseStat def(GameMechanics) { return 85U; }
+  static constexpr types::baseStat def(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::X_Y ? 85U : 75U;
+  }
   static constexpr types::baseStat spa(GameMechanics) { return 115U; }
   static constexpr types::baseStat spd(GameMechanics) { return 90U; }
   static constexpr types::baseStat spe(GameMechanics) { return 55U; }
 
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::ELECTRIC}; }
 
-  static constexpr Ability primaryAbility(GameMechanics) { return Ability::STATIC; }
-  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::PLUS; }
+  static constexpr Ability primaryAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::RUBY_SAPPHIRE_EMERALD ? Ability::STATIC : Ability::NO_ABILITY;
+  }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::BLACK_WHITE ? Ability::PLUS : Ability::NO_ABILITY;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 14U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 615U; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Ampharos"; }
@@ -28849,13 +28930,53 @@ struct Ampharos {
     static constexpr std::string_view smogonId() { return "ampharos"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return true;
+    if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL) return true;
+    return false;
+  }
+};
+
+struct MegaAmpharos : Ampharos {
+  static constexpr Species name(GameMechanics = {}) { return Species::MEGA_AMPHAROS; }
+  static constexpr types::baseStat atk(GameMechanics) { return 95U; }
+  static constexpr types::baseStat def(GameMechanics) { return 105U; }
+  static constexpr types::baseStat spa(GameMechanics) { return 165U; }
+  static constexpr types::baseStat spd(GameMechanics) { return 110U; }
+  static constexpr types::baseStat spe(GameMechanics) { return 45U; }
+
+  static constexpr SpeciesTypes type(GameMechanics) { return {Type::ELECTRIC, Type::DRAGON}; }
+
+  static constexpr Ability primaryAbility(GameMechanics) { return Ability::MOLD_BREAKER; }
+
+  static constexpr SpeciesProperty properties(GameMechanics) {
+    return SpeciesProperty::BATTLE_ONLY | SpeciesProperty::MEGA_EVOLUTION;
+  }
+
+  static constexpr Item requiredItem(GameMechanics) { return Item::AMPHAROSITE; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Mega Ampharos"; }
+    static constexpr std::string_view smogonName() { return "Ampharos-Mega"; }
+    static constexpr std::string_view smogonId() { return "ampharosmega"; }
+  };
+
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return true;
+    if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::X_Y) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Ampharos.hpp ////////////////////
 
 ////////////////// START OF src/Pokedex/Species/Braviary.hpp ///////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Braviary {
@@ -28873,6 +28994,12 @@ struct Braviary {
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::SHEER_FORCE; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::DEFIANT; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 15U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 410U; }
+  static constexpr Gender gender(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
+  }
+
   struct Strings {
     static constexpr std::string_view name() { return "Braviary"; }
     static constexpr std::string_view smogonName() { return "Braviary"; }
@@ -28880,12 +29007,60 @@ struct Braviary {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return false;
+    if (gameMechanics == GameMechanics::SCARLET_VIOLET) return true;
+    if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::BLACK_WHITE) return true;
+    return false;
+  }
+};
+
+struct HisuianBraviary {
+  static constexpr Species name(GameMechanics = {}) { return Species::HISUIAN_BRAVIARY; }
+  static constexpr types::baseStat hp(GameMechanics) { return 110U; }
+  static constexpr types::baseStat atk(GameMechanics) { return 83U; }
+  static constexpr types::baseStat def(GameMechanics) { return 70U; }
+  static constexpr types::baseStat spa(GameMechanics) { return 112U; }
+  static constexpr types::baseStat spd(GameMechanics) { return 70U; }
+  static constexpr types::baseStat spe(GameMechanics) { return 65U; }
+
+  static constexpr SpeciesTypes type(GameMechanics) { return {Type::PSYCHIC, Type::FLYING}; }
+
+  static constexpr Ability primaryAbility(GameMechanics) { return Ability::KEEN_EYE; }
+  static constexpr Ability secondaryAbility(GameMechanics) { return Ability::SHEER_FORCE; }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SCARLET_VIOLET ? Ability::TINTED_LENS : Ability::DEFIANT;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 17U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 434U; }
+  static constexpr Gender gender(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
+  }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Hisuian Braviary"; }
+    static constexpr std::string_view smogonName() { return "Braviary-Hisui"; }
+    static constexpr std::string_view smogonId() { return "braviaryhisui"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return false;
+    if (gameMechanics == GameMechanics::SCARLET_VIOLET) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Braviary.hpp ////////////////////
 
 /////////////////// START OF src/Pokedex/Species/Claydol.hpp ///////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Claydol {
@@ -28901,6 +29076,10 @@ struct Claydol {
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::LEVITATE; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 15U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 1080U; }
+  static constexpr Gender gender(GameMechanics) { return Gender::NO_GENDER; }
+
   struct Strings {
     static constexpr std::string_view name() { return "Claydol"; }
     static constexpr std::string_view smogonName() { return "Claydol"; }
@@ -28908,12 +29087,21 @@ struct Claydol {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return false;
+    if (gameMechanics >= GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::RUBY_SAPPHIRE_EMERALD) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 //////////////////// END OF src/Pokedex/Species/Claydol.hpp ////////////////////
 
 ////////////////// START OF src/Pokedex/Species/Decidueye.hpp //////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Decidueye {
@@ -28930,13 +29118,24 @@ struct Decidueye {
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::OVERGROW; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::LONG_REACH; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 16U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 366U; }
+
   struct Strings {
     static constexpr std::string_view name() { return "Decidueye"; }
     static constexpr std::string_view smogonName() { return "Decidueye"; }
     static constexpr std::string_view smogonId() { return "decidueye"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return true;
+    if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::SUN_MOON) return true;
+    return false;
+  }
 };
 
 struct HisuianDecidueye {
@@ -28951,7 +29150,12 @@ struct HisuianDecidueye {
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::GRASS, Type::FIGHTING}; }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::OVERGROW; }
-  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::SCRAPPY; }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SCARLET_VIOLET ? Ability::SCRAPPY : Ability::LONG_REACH;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 16U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 370U; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Hisuian Decidueye"; }
@@ -28959,13 +29163,18 @@ struct HisuianDecidueye {
     static constexpr std::string_view smogonId() { return "decidueyehisui"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::SCARLET_VIOLET ? true : false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Decidueye.hpp ///////////////////
 
 //////////////////// START OF src/Pokedex/Species/Ditto.hpp ////////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Ditto {
@@ -28979,8 +29188,22 @@ struct Ditto {
 
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::NORMAL}; }
 
-  static constexpr Ability primaryAbility(GameMechanics) { return Ability::LIMBER; }
-  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::IMPOSTER; }
+  static constexpr Ability primaryAbility(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SWORD_SHIELD) return Ability::LIMBER;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return Ability::NO_ABILITY;
+    if (gameMechanics >= GameMechanics::RUBY_SAPPHIRE_EMERALD) return Ability::LIMBER;
+    return Ability::NO_ABILITY;
+  }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SWORD_SHIELD) return Ability::IMPOSTER;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return Ability::NO_ABILITY;
+    if (gameMechanics >= GameMechanics::BLACK_WHITE) return Ability::IMPOSTER;
+    return Ability::NO_ABILITY;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 3U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 40U; }
+  static constexpr Gender gender(GameMechanics) { return Gender::NO_GENDER; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Ditto"; }
@@ -28988,13 +29211,16 @@ struct Ditto {
     static constexpr std::string_view smogonId() { return "ditto"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics) { return true; }
 };
 }  // namespace pokesim::dex
 
 ///////////////////// END OF src/Pokedex/Species/Ditto.hpp /////////////////////
 
 ////////////////// START OF src/Pokedex/Species/Dragapult.hpp //////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Dragapult {
@@ -29012,13 +29238,22 @@ struct Dragapult {
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::INFILTRATOR; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::CURSED_BODY; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 30U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 500U; }
+
   struct Strings {
     static constexpr std::string_view name() { return "Dragapult"; }
     static constexpr std::string_view smogonName() { return "Dragapult"; }
     static constexpr std::string_view smogonId() { return "dragapult"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return true;
+    if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
@@ -29026,9 +29261,11 @@ struct Dragapult {
 
 ////////////////// START OF src/Pokedex/Species/Empoleon.hpp ///////////////////
 
+// AUTOGENERATED FILE
+
 namespace pokesim::dex {
 struct Empoleon {
-  static constexpr Species name(GameMechanics = {}) { return dex::Species::EMPOLEON; }
+  static constexpr Species name(GameMechanics = {}) { return Species::EMPOLEON; }
   static constexpr types::baseStat hp(GameMechanics) { return 84U; }
   static constexpr types::baseStat atk(GameMechanics) { return 86U; }
   static constexpr types::baseStat def(GameMechanics) { return 88U; }
@@ -29039,14 +29276,14 @@ struct Empoleon {
   static constexpr SpeciesTypes type(GameMechanics) { return {Type::WATER, Type::STEEL}; }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::TORRENT; }
-  static constexpr Ability hiddenAbility(GameMechanics gameMechanic) {
-    switch (gameMechanic) {
-      case GameMechanics::SWORD_SHIELD:
-      case GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL: return Ability::DEFIANT;
-      case GameMechanics::SCARLET_VIOLET:
-      default:                                             return Ability::COMPETITIVE;
-    }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return Ability::COMPETITIVE;
+    if (gameMechanics >= GameMechanics::BLACK_WHITE) return Ability::DEFIANT;
+    return Ability::NO_ABILITY;
   }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 17U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 845U; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Empoleon"; }
@@ -29054,13 +29291,21 @@ struct Empoleon {
     static constexpr std::string_view smogonId() { return "empoleon"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return true;
+    if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::DIAMOND_PEARL_PLATINUM) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Empoleon.hpp ////////////////////
 
 ////////////////// START OF src/Pokedex/Species/Gardevoir.hpp //////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Gardevoir {
@@ -29072,11 +29317,18 @@ struct Gardevoir {
   static constexpr types::baseStat spd(GameMechanics) { return 115U; }
   static constexpr types::baseStat spe(GameMechanics) { return 80U; }
 
-  static constexpr SpeciesTypes type(GameMechanics) { return {Type::PSYCHIC, Type::FAIRY}; }
+  static constexpr SpeciesTypes type(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::X_Y ? SpeciesTypes{Type::PSYCHIC, Type::FAIRY} : SpeciesTypes{Type::PSYCHIC};
+  }
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::SYNCHRONIZE; }
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::TRACE; }
-  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::TELEPATHY; }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::BLACK_WHITE ? Ability::TELEPATHY : Ability::NO_ABILITY;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 16U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 484U; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Gardevoir"; }
@@ -29084,13 +29336,52 @@ struct Gardevoir {
     static constexpr std::string_view smogonId() { return "gardevoir"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::RUBY_SAPPHIRE_EMERALD) return true;
+    return false;
+  }
+};
+
+struct MegaGardevoir : Gardevoir {
+  static constexpr Species name(GameMechanics = {}) { return Species::MEGA_GARDEVOIR; }
+  static constexpr types::baseStat atk(GameMechanics) { return 85U; }
+  static constexpr types::baseStat spa(GameMechanics) { return 165U; }
+  static constexpr types::baseStat spd(GameMechanics) { return 135U; }
+  static constexpr types::baseStat spe(GameMechanics) { return 100U; }
+
+  static constexpr SpeciesTypes type(GameMechanics) { return {Type::PSYCHIC, Type::FAIRY}; }
+
+  static constexpr Ability primaryAbility(GameMechanics) { return Ability::PIXILATE; }
+
+  static constexpr SpeciesProperty properties(GameMechanics) {
+    return SpeciesProperty::BATTLE_ONLY | SpeciesProperty::MEGA_EVOLUTION;
+  }
+
+  static constexpr Item requiredItem(GameMechanics) { return Item::GARDEVOIRITE; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Mega Gardevoir"; }
+    static constexpr std::string_view smogonName() { return "Gardevoir-Mega"; }
+    static constexpr std::string_view smogonId() { return "gardevoirmega"; }
+  };
+
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return true;
+    if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::X_Y) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Gardevoir.hpp ///////////////////
 
 ///////////////// START OF src/Pokedex/Species/Grimmsnarl.hpp //////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Grimmsnarl {
@@ -29108,19 +29399,54 @@ struct Grimmsnarl {
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::FRISK; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::PICKPOCKET; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 15U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 610U; }
+  static constexpr Gender gender(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::GOLD_SILVER_CRYSTAL ? Gender::MALE : Gender::NO_GENDER;
+  }
+
   struct Strings {
     static constexpr std::string_view name() { return "Grimmsnarl"; }
     static constexpr std::string_view smogonName() { return "Grimmsnarl"; }
     static constexpr std::string_view smogonId() { return "grimmsnarl"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::SCARLET_VIOLET) return true;
+    if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    return false;
+  }
+};
+
+struct GigantamaxGrimmsnarl : Grimmsnarl {
+  static constexpr Species name(GameMechanics = {}) { return Species::GIGANTAMAX_GRIMMSNARL; }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 320U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 0U; }
+  static constexpr SpeciesProperty properties(GameMechanics) { return SpeciesProperty::GIGANTAMAX; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Gigantamax Grimmsnarl"; }
+    static constexpr std::string_view smogonName() { return "Grimmsnarl-Gmax"; }
+    static constexpr std::string_view smogonId() { return "grimmsnarlgmax"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::SWORD_SHIELD; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 ////////////////// END OF src/Pokedex/Species/Grimmsnarl.hpp ///////////////////
 
 ////////////////// START OF src/Pokedex/Species/Magnezone.hpp //////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Magnezone {
@@ -29136,7 +29462,13 @@ struct Magnezone {
 
   static constexpr Ability primaryAbility(GameMechanics) { return Ability::MAGNET_PULL; }
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::STURDY; }
-  static constexpr Ability hiddenAbility(GameMechanics) { return Ability::ANALYTIC; }
+  static constexpr Ability hiddenAbility(GameMechanics gameMechanics) {
+    return gameMechanics >= GameMechanics::BLACK_WHITE ? Ability::ANALYTIC : Ability::NO_ABILITY;
+  }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 12U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 1800U; }
+  static constexpr Gender gender(GameMechanics) { return Gender::NO_GENDER; }
 
   struct Strings {
     static constexpr std::string_view name() { return "Magnezone"; }
@@ -29145,12 +29477,21 @@ struct Magnezone {
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return false;
+    if (gameMechanics >= GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::DIAMOND_PEARL_PLATINUM) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 /////////////////// END OF src/Pokedex/Species/Magnezone.hpp ///////////////////
 
 /////////////////// START OF src/Pokedex/Species/Pangoro.hpp ///////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Pangoro {
@@ -29168,19 +29509,32 @@ struct Pangoro {
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::MOLD_BREAKER; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::SCRAPPY; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 21U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 1360U; }
+
   struct Strings {
     static constexpr std::string_view name() { return "Pangoro"; }
     static constexpr std::string_view smogonName() { return "Pangoro"; }
     static constexpr std::string_view smogonId() { return "pangoro"; }
   };
 
-  static constexpr GameMechanics latest() { return GameMechanics::SWORD_SHIELD; }
+  static constexpr GameMechanics latest() { return GameMechanics::CHAMPIONS; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return true;
+    if (gameMechanics >= GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::X_Y) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
 //////////////////// END OF src/Pokedex/Species/Pangoro.hpp ////////////////////
 
 ////////////////// START OF src/Pokedex/Species/Ribombee.hpp ///////////////////
+
+// AUTOGENERATED FILE
 
 namespace pokesim::dex {
 struct Ribombee {
@@ -29198,13 +29552,55 @@ struct Ribombee {
   static constexpr Ability secondaryAbility(GameMechanics) { return Ability::SHIELD_DUST; }
   static constexpr Ability hiddenAbility(GameMechanics) { return Ability::SWEET_VEIL; }
 
+  static constexpr types::heightDM heightDM(GameMechanics) { return 2U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 5U; }
+
   struct Strings {
     static constexpr std::string_view name() { return "Ribombee"; }
     static constexpr std::string_view smogonName() { return "Ribombee"; }
-    static constexpr std::string_view smogonId() { return "Ribombee"; }
+    static constexpr std::string_view smogonId() { return "ribombee"; }
   };
 
   static constexpr GameMechanics latest() { return GameMechanics::SCARLET_VIOLET; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics == GameMechanics::CHAMPIONS) return false;
+    if (gameMechanics == GameMechanics::SCARLET_VIOLET) return true;
+    if (gameMechanics == GameMechanics::BRILLIANT_DIAMOND_SHINING_PEARL) return false;
+    if (gameMechanics == GameMechanics::SWORD_SHIELD) return true;
+    if (gameMechanics == GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics >= GameMechanics::SUN_MOON) return true;
+    return false;
+  }
+};
+
+struct TotemRibombee {
+  static constexpr Species name(GameMechanics = {}) { return Species::TOTEM_RIBOMBEE; }
+  static constexpr types::baseStat hp(GameMechanics) { return 60U; }
+  static constexpr types::baseStat atk(GameMechanics) { return 55U; }
+  static constexpr types::baseStat def(GameMechanics) { return 60U; }
+  static constexpr types::baseStat spa(GameMechanics) { return 95U; }
+  static constexpr types::baseStat spd(GameMechanics) { return 70U; }
+  static constexpr types::baseStat spe(GameMechanics) { return 124U; }
+
+  static constexpr SpeciesTypes type(GameMechanics) { return {Type::BUG, Type::FAIRY}; }
+
+  static constexpr Ability primaryAbility(GameMechanics) { return Ability::SWEET_VEIL; }
+
+  static constexpr types::heightDM heightDM(GameMechanics) { return 4U; }
+  static constexpr types::weightHG weightHG(GameMechanics) { return 20U; }
+
+  struct Strings {
+    static constexpr std::string_view name() { return "Totem Ribombee"; }
+    static constexpr std::string_view smogonName() { return "Ribombee-Totem"; }
+    static constexpr std::string_view smogonId() { return "ribombeetotem"; }
+  };
+
+  static constexpr GameMechanics latest() { return GameMechanics::ULTRA_SUN_ULTRA_MOON; }
+  static constexpr bool inFormat(GameMechanics gameMechanics) {
+    if (gameMechanics >= GameMechanics::LETS_GO_PIKACHU_EEVEE) return false;
+    if (gameMechanics == GameMechanics::ULTRA_SUN_ULTRA_MOON) return true;
+    return false;
+  }
 };
 }  // namespace pokesim::dex
 
